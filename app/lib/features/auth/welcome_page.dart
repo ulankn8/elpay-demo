@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/format.dart';
 import '../../core/l10n/s.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -26,7 +27,7 @@ class WelcomePage extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const _Mark(size: 30),
+                        const BrandMark(size: 30),
                         const SizedBox(width: 10),
                         Text(s.appName,
                             style: const TextStyle(
@@ -68,41 +69,6 @@ class WelcomePage extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Mark extends StatelessWidget {
-  const _Mark({this.size = 28});
-  final double size;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size,
-    child: CustomPaint(
-      painter: _MarkPainter(Theme.of(context).colorScheme.onSurface),
-    ),
-  );
-}
-
-class _MarkPainter extends CustomPainter {
-  _MarkPainter(this.ink);
-  final Color ink;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final k = size.width / 240;
-    final green = Paint()..color = Brand.primary;
-    final dark = Paint()..color = ink;
-    RRect r(double x, double y, double w, double h) => RRect.fromRectAndRadius(
-      Rect.fromLTWH(x * k, y * k, w * k, h * k),
-      Radius.circular(3 * k),
-    );
-    canvas.drawRRect(r(45, 40, 38, 160), green);
-    canvas.drawRRect(r(45, 162, 150, 38), green);
-    canvas.drawRRect(r(95, 40, 100, 38), dark);
-    canvas.drawRRect(r(95, 101, 100, 38), dark);
-  }
-
-  @override
-  bool shouldRepaint(_MarkPainter old) => old.ink != ink;
 }
 
 /// Карточка «лента счетов» — визуальная метафора «всё в одном месте».

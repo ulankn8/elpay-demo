@@ -45,7 +45,7 @@ class BillDetailsPage extends ConsumerWidget {
                         Text(s.tr(b.title),
                             textAlign: TextAlign.center, style: context.t.titleLarge),
                         const SizedBox(height: 3),
-                        Text('${s.tr(b.subtitle)} · ${b.period}',
+                        Text('${s.tr(b.subtitle)} · ${s.periodLabel(b.period, at: b.periodAt)}',
                             textAlign: TextAlign.center, style: context.t.bodySmall),
                         const SizedBox(height: 12),
                         Amount(som(b.amount), size: 30),

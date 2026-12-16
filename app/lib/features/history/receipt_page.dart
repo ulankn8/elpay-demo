@@ -52,7 +52,7 @@ class ReceiptPage extends ConsumerWidget {
               (s.paidAt, '${s.longDateText(payment.date)}, ${hhmm(payment.date)}'),
               (s.methodLabel, s.tr(method.title)),
               if (payment.account.isNotEmpty) (s.account, payment.account),
-              if (payment.period.isNotEmpty) (s.period, payment.period),
+              if (payment.period.isNotEmpty) (s.period, s.periodLabel(payment.period)),
             ]),
             const SizedBox(height: 18),
             AppCard(

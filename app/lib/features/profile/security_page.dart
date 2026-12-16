@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/device_auth.dart';
 import '../../core/l10n/s.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
@@ -39,12 +40,10 @@ class SecurityPage extends ConsumerWidget {
                   AppRow(
                     leading: CatTile('kid', Icons.face_rounded, soft: true),
                     title: s.faceId,
-                    subtitle: sec.pinOn ? null : s.pinFirst,
+                    subtitle: sec.pinOn ? s.faceIdLead : s.pinFirst,
                     trailing: Switch(
                       value: sec.biometrics && sec.pinOn,
-                      onChanged: sec.pinOn
-                          ? (v) => ref.read(securityProvider.notifier).setBiometrics(v)
-                          : null,
+                      onChanged: sec.pinOn ? (v) => _setBiometrics(context, ref, v) : null,
                     ),
                   ),
                   const RowDivider(),
@@ -72,6 +71,25 @@ class SecurityPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Включение проверяется настоящей биометрией: переключатель, который
+  /// включается на телефоне без отпечатка, обещал бы то, чего нет.
+  Future<void> _setBiometrics(BuildContext context, WidgetRef ref, bool on) async {
+    final s = S.of(context);
+    final notifier = ref.read(securityProvider.notifier);
+    if (!on) return notifier.setBiometrics(false);
+    final r = await ref.read(deviceAuthProvider).authenticate(s.bioUnlockReason);
+    if (!context.mounted) return;
+    switch (r) {
+      case DeviceAuthResult.ok:
+        await notifier.setBiometrics(true);
+        if (context.mounted) showAppSnack(context, s.bioOnMsg);
+      case DeviceAuthResult.unavailable:
+        showAppSnack(context, s.bioUnavailable);
+      case DeviceAuthResult.cancelled || DeviceAuthResult.failed:
+        break;
+    }
   }
 
   Future<void> _clearPin(BuildContext context, WidgetRef ref) async {

@@ -10,7 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 final seed = generateSeed();
 
-/// Каждый экран кабинета на ноутбуке и в узком окне — без переполнений.
+/// Каждый экран кабинета на ноутбуке, в узком окне, на планшете и на
+/// телефоне — без переполнений.
 /// В релизной веб-сборке Flutter их не рисует, и обрезанный текст молча
 /// пропадает; ловим это здесь.
 void main() {
@@ -21,11 +22,11 @@ void main() {
   ];
   const admin = ['/adm/orgs', '/adm/orgs/sch5', '/adm/unmatched', '/adm/audit'];
 
-  for (final width in const [1440.0, 1100.0]) {
+  for (final width in const [1440.0, 1100.0, 768.0, 390.0]) {
     for (final (email, routes) in [('jypar@oshvodokanal.kg', service), ('a.kadyrov@elpay.kg', admin)]) {
       for (final route in routes) {
         testWidgets('${width.toInt()} px · $route', (tester) async {
-          tester.view.physicalSize = Size(width, 900);
+          tester.view.physicalSize = Size(width, width < 800 ? 844 : 900);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           final store = AdminStore(store: MemoryLocalStore(), clock: MovableClock(DateTime(2026, 11, 1)).clock, seed: seed);
@@ -43,5 +44,18 @@ void main() {
         });
       }
     }
+  }
+
+  for (final width in const [1440.0, 390.0]) {
+    testWidgets('${width.toInt()} px · вход', (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = AdminStore(store: MemoryLocalStore(), clock: MovableClock(DateTime(2026, 11, 1)).clock, seed: seed);
+      await tester.pumpWidget(ProviderScope(overrides: [adminStoreProvider.overrideWithValue(store)], child: const AdminApp()));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Получить код'), findsOneWidget);
+    });
   }
 }

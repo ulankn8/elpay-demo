@@ -70,6 +70,62 @@ abstract class ElPayApi {
   /// История платежей. [from]/[to] — период для отчётов, [cursor] —
   /// постраничность: история растёт каждый месяц и целиком не нужна.
   Future<List<Payment>> history({DateTime? from, DateTime? to, String? cursor});
+
+  // ─────────────── профиль и лента: то, что раньше жило только на телефоне ───────────────
+
+  /// Лента уведомлений: отключения, новые начисления, платежи.
+  Future<List<NoticeItem>> notices();
+
+  /// Отметить прочитанными — чтобы на другом телефоне счётчик совпадал.
+  Future<void> markNoticesRead(List<String> ids);
+
+  /// Афиша маркета.
+  Future<List<EventItem>> events();
+
+  /// Купленные билеты.
+  Future<List<TicketItem>> tickets();
+
+  /// Вернуть билет.
+  Future<void> returnTicket(String id);
+
+  /// Семейный доступ: кто видит счета и может платить.
+  Future<List<FamilyMember>> family();
+  Future<FamilyMember> saveFamilyMember(FamilyMember member);
+  Future<void> removeFamilyMember(String id);
+
+  /// Устройства, с которых входили в аккаунт.
+  Future<List<DeviceItem>> devices();
+
+  /// Завершить вход на устройстве.
+  Future<void> revokeDevice(String id);
+
+  /// Адреса для предупреждений об отключениях.
+  Future<List<AddressItem>> addresses();
+  Future<AddressItem> saveAddress(AddressItem address);
+  Future<void> removeAddress(String id);
+
+  /// Адрес телефона для push: токен Firebase (Android) или APNs через
+  /// Firebase (iOS). Сервер шлёт на него напоминания о сроке и отключения.
+  /// Повторная регистрация того же токена — не ошибка.
+  Future<void> registerDevice(DeviceRegistration device);
+
+  /// Выход из аккаунта: push этого телефона больше не принадлежат пользователю.
+  Future<void> unregisterDevice(String token);
+}
+
+/// Телефон, на который сервер отправляет push.
+class DeviceRegistration {
+  const DeviceRegistration({required this.token, required this.platform, required this.locale});
+
+  final String token;
+
+  /// 'android' или 'ios'.
+  final String platform;
+
+  /// Язык уведомлений: 'ru' или 'ky'.
+  final String locale;
+
+  Map<String, dynamic> toJson() => {'token': token, 'platform': platform, 'locale': locale};
 }
 
 /// Что вернулось после подключения счёта.

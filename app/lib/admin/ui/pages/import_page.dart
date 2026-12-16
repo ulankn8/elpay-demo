@@ -66,14 +66,18 @@ class _ImportPageState extends ConsumerState<ImportPage> {
       children: [
         Panel(
           padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
-          child: Row(
+          child: AdaptiveRow(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Steps(labels: const ['Файл', 'Колонки', 'Проверка'], current: stepIndex),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Steps(labels: const ['Файл', 'Колонки', 'Проверка'], current: stepIndex),
+              ),
               const SizedBox(width: 16),
               // Справа — что поместится: на узком экране подписи сожмутся, а не вылезут.
-              Expanded(
+              Grow(
                 child: Wrap(
-                  alignment: WrapAlignment.end,
+                  alignment: isNarrow(context) ? WrapAlignment.start : WrapAlignment.end,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
                   runSpacing: 8,
@@ -185,7 +189,7 @@ class _FileStep extends ConsumerWidget {
     final open = s.openPeriod;
     final periods = [open.next, open];
 
-    Widget kindCard(ImportKind k, IconData icon, String title, String text) => Expanded(
+    Widget kindCard(ImportKind k, IconData icon, String title, String text) => Grow(
       child: Material(
         color: w.kind == k ? Brand.light2 : Colors.white,
         shape: RoundedRectangleBorder(
@@ -225,7 +229,7 @@ class _FileStep extends ConsumerWidget {
       children: [
         const Text('Что загружаем', style: T.h2),
         const SizedBox(height: 10),
-        Row(
+        AdaptiveRow(
           children: [
             kindCard(
               ImportKind.subscribers,
@@ -239,10 +243,12 @@ class _FileStep extends ConsumerWidget {
         ),
         if (w.kind == ImportKind.charges) ...[
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text('Период:', style: T.h3),
-              const SizedBox(width: 10),
               Seg<Period>(
                 items: [for (final p in periods) (p, '${periodTitle(p.year, p.month)}${p == open ? ' · заменить' : ''}')],
                 value: w.period ?? open.next,

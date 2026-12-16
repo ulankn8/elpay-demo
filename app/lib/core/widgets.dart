@@ -826,3 +826,41 @@ class AppCheckbox extends StatelessWidget {
     );
   }
 }
+
+/// Знак ЭлPay: зелёная опора и три перекладины, как в брендбуке ELBAGAR.
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 28, this.ink});
+  final double size;
+
+  /// Цвет верхних перекладин; по умолчанию — цвет текста темы.
+  final Color? ink;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _MarkPainter(ink ?? Theme.of(context).colorScheme.onSurface)),
+      );
+}
+
+class _MarkPainter extends CustomPainter {
+  _MarkPainter(this.ink);
+  final Color ink;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 240;
+    final green = Paint()..color = Brand.primary;
+    final dark = Paint()..color = ink;
+    RRect r(double x, double y, double w, double h) => RRect.fromRectAndRadius(
+          Rect.fromLTWH(x * k, y * k, w * k, h * k),
+          Radius.circular(3 * k),
+        );
+    canvas.drawRRect(r(45, 40, 38, 160), green);
+    canvas.drawRRect(r(45, 162, 150, 38), green);
+    canvas.drawRRect(r(95, 40, 100, 38), dark);
+    canvas.drawRRect(r(95, 101, 100, 38), dark);
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => old.ink != ink;
+}

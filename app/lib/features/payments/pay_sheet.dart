@@ -8,6 +8,7 @@ import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
+import '../auth/lock_screen.dart';
 import 'method_picker.dart';
 import 'pay_flow.dart';
 
@@ -64,11 +65,10 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
   IdempotencyKey? _attempt;
 
   Future<void> _pay() async {
-    final s = S.of(context);
     // Защита крупных платежей: флаг существовал в настройках, но его никто
     // не читал — обещанная в интерфейсе проверка фактически отсутствовала.
     if (widget.amount >= bigPaymentFrom && ref.read(securityProvider).confirmBig) {
-      final agreed = await _confirmBig(s);
+      final agreed = await confirmIdentity(context, ref, widget.amount);
       if (!mounted || !agreed) return;
     }
 
@@ -88,26 +88,6 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
     Navigator.of(context).pop();
     widget.onPaid?.call();
     goSuccess(context, widget.amount, widget.records.length, no);
-  }
-
-  /// Подтверждение крупной суммы. Настоящего подтверждения (PIN или Face ID)
-  /// здесь нет: PIN живёт в профиле и к оплате не подключён — это осознанное
-  /// согласие на сумму, а не проверка личности. Закрывается вместе с боевым
-  /// входом и шлюзом.
-  Future<bool> _confirmBig(S s) async {
-    final agreed = await showDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.confirmTitle),
-        content: Text('${s.confirmBigLead}\n${som(widget.amount)} ${s.som}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.pay)),
-        ],
-      ),
-    );
-    return agreed ?? false;
   }
 
   @override

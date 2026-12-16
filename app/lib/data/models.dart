@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/billing_period.dart';
+
 enum AuthMethod { phone, email, telegram }
 
 @immutable
@@ -147,6 +149,9 @@ class Bill {
   /// локализованно через `S.periodText(d)`, а не лежала русской строкой
   /// «сентябрь 2026» в кыргызской локали.
   final DateTime? periodAt;
+
+  /// Период как год и месяц: сортировка, сравнение, кварталы.
+  BillingPeriod? get billingPeriod => periodAt != null ? BillingPeriod.of(periodAt!) : BillingPeriod.tryParse(period);
 
   Bill copyWith({bool? paid, bool? autopay, double? amount, String? accountId}) => Bill(
         id: id,
@@ -462,6 +467,9 @@ class Payment {
 
   final String id, title, cat, methodId, receiptNo, objectId, account, period;
   final double amount;
+
+  /// За какой месяц платёж, если источник его указал.
+  BillingPeriod? get billingPeriod => BillingPeriod.tryParse(period);
   final DateTime date;
   final PayStatus status;
 
@@ -517,6 +525,16 @@ class FamilyMember {
         role: role ?? this.role,
         canPay: canPay ?? this.canPay,
       );
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'phone': phone, 'role': role, 'canPay': canPay};
+
+  static FamilyMember fromJson(Map<String, dynamic> j) => FamilyMember(
+        id: j['id'] as String,
+        name: j['name'] as String? ?? '',
+        phone: j['phone'] as String? ?? '',
+        role: j['role'] as String? ?? '',
+        canPay: j['canPay'] as bool? ?? false,
+      );
 }
 
 /// Устройство, с которого входили в аккаунт.
@@ -531,6 +549,28 @@ class DeviceItem {
   });
   final String id, title, place, lastSeen;
   final bool current;
+
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'place': place, 'lastSeen': lastSeen, 'current': current};
+
+  static DeviceItem fromJson(Map<String, dynamic> j) => DeviceItem(
+        id: j['id'] as String,
+        title: j['title'] as String? ?? '',
+        place: j['place'] as String? ?? '',
+        lastSeen: j['lastSeen'] as String? ?? '',
+        current: j['current'] as bool? ?? false,
+      );
+}
+
+/// Адрес, по которому приходят предупреждения об отключениях.
+@immutable
+class AddressItem {
+  const AddressItem({required this.id, required this.title, required this.address});
+  final String id, title, address;
+
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'address': address};
+
+  static AddressItem fromJson(Map<String, dynamic> j) =>
+      AddressItem(id: j['id'] as String, title: j['title'] as String? ?? '', address: j['address'] as String? ?? '');
 }
 
 enum NoticeKind { outage, bill, payment, market }
@@ -559,6 +599,18 @@ class NoticeItem {
         date: date,
         read: read ?? this.read,
       );
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'kind': kind.name, 'title': title, 'text': text, 'date': date.toIso8601String(), 'read': read};
+
+  static NoticeItem fromJson(Map<String, dynamic> j) => NoticeItem(
+        id: j['id'] as String,
+        kind: NoticeKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => NoticeKind.bill),
+        title: j['title'] as String? ?? '',
+        text: j['text'] as String? ?? '',
+        date: DateTime.tryParse(j['date'] as String? ?? '') ?? DateTime(2026),
+        read: j['read'] as bool? ?? false,
+      );
 }
 
 /// Событие маркета: концерт, кино, спорт.
@@ -576,6 +628,19 @@ class EventItem {
   final String id, title, place, cat, lead;
   final DateTime date;
   final double price;
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'title': title, 'place': place, 'date': date.toIso8601String(), 'price': price, 'cat': cat, 'lead': lead};
+
+  static EventItem fromJson(Map<String, dynamic> j) => EventItem(
+        id: j['id'] as String,
+        title: j['title'] as String? ?? '',
+        place: j['place'] as String? ?? '',
+        date: DateTime.tryParse(j['date'] as String? ?? '') ?? DateTime(2026),
+        price: (j['price'] as num?)?.toDouble() ?? 0,
+        cat: j['cat'] as String? ?? 'market',
+        lead: j['lead'] as String? ?? '',
+      );
 }
 
 /// Купленный билет с QR.
@@ -860,6 +925,8 @@ class AccountCandidate {
   });
 
   final String id, providerId, providerTitle, serviceTitle, cat, accountNo, holder, address, period;
+
+  BillingPeriod? get billingPeriod => BillingPeriod.tryParse(period);
   final double amount;
   final int dueDay;
   final List<Field> calc;

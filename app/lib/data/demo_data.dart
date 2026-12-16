@@ -428,6 +428,12 @@ class Demo {
     return out;
   }
 
+  /// Адреса предупреждений об отключениях до первой правки.
+  static const addressesDemo = <AddressItem>[
+    AddressItem(id: 'a1', title: 'Дом', address: 'Ош, ул. Курманжан Датка, 212'),
+    AddressItem(id: 'a2', title: 'Родители', address: 'Ош, ул. Масалиева, 44'),
+  ];
+
   static const familyDemo = <FamilyMember>[
     FamilyMember(
         id: 'f1', name: 'Токтогулов Бакыт', phone: '+996 550 44 12 90',

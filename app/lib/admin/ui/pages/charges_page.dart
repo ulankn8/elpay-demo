@@ -149,9 +149,9 @@ class _ChargesPageState extends ConsumerState<ChargesPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-                child: Row(
+                child: AdaptiveRow(
                   children: [
-                    Expanded(child: Text('Начисления за ${monthsNom[sel.period.month - 1]}', style: T.h2)),
+                    Grow(child: Text('Начисления за ${monthsNom[sel.period.month - 1]}', style: T.h2)),
                     SizedBox(
                       width: 260,
                       child: TextField(
@@ -198,12 +198,13 @@ class _ChargesPageState extends ConsumerState<ChargesPage> {
 
     return PageBody(
       children: [
-        Row(
+        AdaptiveRow(
           crossAxisAlignment: CrossAxisAlignment.start,
+          gap: 16,
           children: [
             SizedBox(width: 300, child: left),
             const SizedBox(width: 16),
-            Expanded(child: right),
+            Grow(child: right),
           ],
         ),
       ],

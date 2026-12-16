@@ -9,15 +9,6 @@ import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 
-/// Мост до [signOutEverywhere]: функция принимает `Ref`, а экран держит
-/// `WidgetRef` — это разные типы, и напрямую вызов не компилируется.
-///
-/// РАСХОЖДЕНИЕ С ПЛАНОМ: по-хорошему такой провайдер живёт в
-/// state/app_state.dart рядом с самим выходом (там же лежит
-/// `resetOnSignOut`). Как только он появится там, этот уедет.
-final _signOutProvider =
-    Provider<Future<void> Function()>((ref) => () => signOutEverywhere(ref));
-
 /// Профиль: личные данные, объекты и счета, семья, безопасность, настройки.
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -271,7 +262,7 @@ class ProfilePage extends ConsumerWidget {
     final s = S.of(context);
     final ok = await confirmDialog(context, s.logoutConfirm, s.logout);
     if (ok != true) return;
-    await ref.read(_signOutProvider)();
+    await ref.read(signOutEverywhereProvider)();
     if (context.mounted) context.go('/welcome');
   }
 
@@ -280,7 +271,7 @@ class ProfilePage extends ConsumerWidget {
     final ok = await confirmDialog(context, s.deleteAccountLead, s.deleteAccount);
     if (ok != true) return;
     // Онбординг снимается до выхода: сам выход чистит хранилища целиком.
-    await ref.read(_signOutProvider)();
+    await ref.read(signOutEverywhereProvider)();
     if (!context.mounted) return;
     showAppSnack(context, s.deleteAccountDone);
     context.go('/welcome');

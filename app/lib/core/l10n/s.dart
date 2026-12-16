@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../billing_period.dart';
 import '../format.dart';
 
 /// Строки приложения. Два языка: русский и кыргызский.
@@ -464,6 +465,26 @@ abstract class S {
   String get pageNotFoundLead;
   String get payPending;
   String get walletNotEnough;
+
+  // Блокировка, биометрия, QR камерой
+  String get lockTitle;
+  String lockWrong(int left);
+  String get lockForgot;
+  String get lockForgotLead;
+  String get lockedOut;
+  String get bioUnlockReason;
+  String get bioUnlockBtn;
+  String bioPayReason(String sum);
+  String get payConfirmPin;
+  String get bioUnavailable;
+  String get bioOnMsg;
+  String get faceIdLead;
+  String get cameraDenied;
+  String get cameraNone;
+  String get qrNotReceipt;
+  String get qrUnknownProvider;
+  String get qrBadAccount;
+  String get qrTorch;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
@@ -950,6 +971,26 @@ class SRu implements S {
   @override String get pageNotFoundLead => 'Похоже, ссылка устарела. Вернитесь на главную';
   @override String get payPending => 'Платёж принят, подтверждаем';
   @override String get walletNotEnough => 'На кошельке недостаточно средств';
+
+  // Блокировка, биометрия, QR камерой
+  @override String get lockTitle => 'Введите код-пароль';
+  @override String lockWrong(int left) => 'Неверный код. Осталось попыток: $left';
+  @override String get lockForgot => 'Забыли код? Войти заново';
+  @override String get lockForgotLead => 'Код сбросится, а войти нужно будет заново по номеру телефона.';
+  @override String get lockedOut => 'Код введён неверно 5 раз — войдите заново';
+  @override String get bioUnlockReason => 'Войти в ЭлPay';
+  @override String get bioUnlockBtn => 'Face ID или отпечаток';
+  @override String bioPayReason(String sum) => 'Подтвердите платёж на $sum сом';
+  @override String get payConfirmPin => 'Введите код-пароль, чтобы оплатить';
+  @override String get bioUnavailable => 'На телефоне не настроены Face ID или отпечаток';
+  @override String get bioOnMsg => 'Вход по Face ID или отпечатку включён';
+  @override String get faceIdLead => 'Вместо кода при входе и оплате';
+  @override String get cameraDenied => 'Нет доступа к камере. Разрешите его в настройках телефона.';
+  @override String get cameraNone => 'Камера на этом устройстве недоступна';
+  @override String get qrNotReceipt => 'Это не QR-код квитанции';
+  @override String get qrUnknownProvider => 'Квитанция службы, которой пока нет в ЭлPay';
+  @override String get qrBadAccount => 'Лицевой счёт в QR не подходит службе — проверьте квитанцию';
+  @override String get qrTorch => 'Фонарик';
 }
 
 class SKy implements S {
@@ -1425,6 +1466,26 @@ class SKy implements S {
   @override String get pageNotFoundLead => 'Шилтеме эскирген окшойт. Башкы бетке кайтыңыз';
   @override String get payPending => 'Төлөм кабыл алынды, ырастап жатабыз';
   @override String get walletNotEnough => 'Капчыкта каражат жетишсиз';
+
+  // Блокировка, биометрия, QR камерой
+  @override String get lockTitle => 'Код-сырсөздү териңиз';
+  @override String lockWrong(int left) => 'Код туура эмес. Калган аракет: $left';
+  @override String get lockForgot => 'Кодду унуттуңузбу? Кайра кирүү';
+  @override String get lockForgotLead => 'Код өчүрүлөт, телефон номери аркылуу кайра кирүү керек болот.';
+  @override String get lockedOut => 'Код 5 жолу туура эмес терилди — кайра кириңиз';
+  @override String get bioUnlockReason => 'ЭлPayге кирүү';
+  @override String get bioUnlockBtn => 'Face ID же манжа изи';
+  @override String bioPayReason(String sum) => '$sum сом төлөмдү ырастаңыз';
+  @override String get payConfirmPin => 'Төлөө үчүн код-сырсөздү териңиз';
+  @override String get bioUnavailable => 'Телефондо Face ID же манжа изи жөндөлгөн эмес';
+  @override String get bioOnMsg => 'Face ID же манжа изи менен кирүү күйгүзүлдү';
+  @override String get faceIdLead => 'Кирүүдө жана төлөөдө коддун ордуна';
+  @override String get cameraDenied => 'Камерага уруксат жок. Телефондун жөндөөлөрүнөн уруксат бериңиз.';
+  @override String get cameraNone => 'Бул түзмөктө камера жеткиликсиз';
+  @override String get qrNotReceipt => 'Бул квитанциянын QR-коду эмес';
+  @override String get qrUnknownProvider => 'ЭлPayде азырынча жок кызматтын квитанциясы';
+  @override String get qrBadAccount => 'QRдагы эсеп кызматка туура келбейт — квитанцияны текшериңиз';
+  @override String get qrTorch => 'Чырак';
 }
 
 String plural3(int n, String one, String few, String many) {
@@ -1584,3 +1645,15 @@ const _kyShort = [
   'янв', 'фев', 'мар', 'апр', 'май', 'июн',
   'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'
 ];
+
+/// Подпись расчётного периода на языке интерфейса.
+///
+/// Источник присылает период строкой («сентябрь 2026», «2026-09»); если её
+/// удалось разобрать — подпись собирается заново на нужном языке, иначе
+/// идёт через словарь [S.tr], как раньше.
+extension PeriodLabel on S {
+  String periodLabel(String raw, {DateTime? at}) {
+    final p = at != null ? BillingPeriod.of(at) : BillingPeriod.tryParse(raw);
+    return p == null ? tr(raw) : periodText(p.start);
+  }
+}

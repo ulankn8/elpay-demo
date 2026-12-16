@@ -151,46 +151,72 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
       }),
     );
 
+    final narrow = isNarrow(context);
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Реестр абонентов', style: T.h2),
+        const SizedBox(height: 3),
+        Text.rich(
+          TextSpan(
+            style: T.sub,
+            children: [
+              TextSpan(text: 'Оплата за ${monthsNom[p.month - 1]} '),
+              TextSpan(
+                text: 'до ${due.day} ${monthsGen[due.month - 1]}',
+                style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.ink),
+              ),
+              const TextSpan(text: ' · поиск по лицевому, ФИО, адресу или телефону'),
+            ],
+          ),
+        ),
+      ],
+    );
+    final actions = Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        OutlinedButton.icon(onPressed: () => context.go('/svc/import'), icon: const Icon(Icons.upload_rounded, size: 18), label: const Text('Импорт из 1С')),
+        FilledButton.icon(
+          onPressed: () => openSubscriberForm(context),
+          icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+          label: const Text('Добавить абонента'),
+        ),
+      ],
+    );
+    final search = TextField(
+      controller: _q,
+      decoration: InputDecoration(
+        hintText: 'Найти в реестре',
+        prefixIcon: const Icon(Icons.search_rounded, size: 18),
+        suffixIcon: _q.text.isEmpty
+            ? null
+            : IconButton(
+                onPressed: () => setState(() {
+                  _q.clear();
+                  _page = 0;
+                }),
+                icon: const Icon(Icons.close_rounded, size: 16),
+              ),
+      ),
+      onChanged: (_) => setState(() => _page = 0),
+    );
+
     return PageBody(
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Реестр абонентов', style: T.h2),
-                  const SizedBox(height: 3),
-                  Text.rich(
-                    TextSpan(
-                      style: T.sub,
-                      children: [
-                        TextSpan(text: 'Оплата за ${monthsNom[p.month - 1]} '),
-                        TextSpan(
-                          text: 'до ${due.day} ${monthsGen[due.month - 1]}',
-                          style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.ink),
-                        ),
-                        const TextSpan(text: ' · поиск по лицевому, ФИО, адресу или телефону'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => context.go('/svc/import'),
-              icon: const Icon(Icons.upload_rounded, size: 18),
-              label: const Text('Импорт из 1С'),
-            ),
-            const SizedBox(width: 10),
-            FilledButton.icon(
-              onPressed: () => openSubscriberForm(context),
-              icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-              label: const Text('Добавить абонента'),
-            ),
-          ],
-        ),
+        if (narrow) ...[
+          titleBlock,
+          const SizedBox(height: 12),
+          actions,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: titleBlock),
+              const SizedBox(width: 12),
+              actions,
+            ],
+          ),
         const SizedBox(height: 16),
         Panel(
           padding: EdgeInsets.zero,
@@ -202,76 +228,84 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              pill(SubFilter.all, 'Все'),
-                              pill(SubFilter.paid, 'Оплатили', Brand.primary),
-                              pill(SubFilter.partial, 'Частично', Brand.warning),
-                              pill(SubFilter.unpaid, 'Не оплатили', Brand.danger),
-                              pill(SubFilter.debt, 'С долгом', const Color(0xFFB03A28)),
-                              pill(SubFilter.inApp, 'Подключены в ЭлPay', Brand.info),
-                              pill(SubFilter.fresh, 'Новые за месяц'),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          width: 280,
-                          child: TextField(
-                            controller: _q,
-                            decoration: InputDecoration(
-                              hintText: 'Найти в реестре',
-                              prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                              suffixIcon: _q.text.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      onPressed: () => setState(() {
-                                        _q.clear();
-                                        _page = 0;
-                                      }),
-                                      icon: const Icon(Icons.close_rounded, size: 16),
-                                    ),
+                    if (narrow) ...[
+                      search,
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          pill(SubFilter.all, 'Все'),
+                          pill(SubFilter.paid, 'Оплатили', Brand.primary),
+                          pill(SubFilter.partial, 'Частично', Brand.warning),
+                          pill(SubFilter.unpaid, 'Не оплатили', Brand.danger),
+                          pill(SubFilter.debt, 'С долгом', const Color(0xFFB03A28)),
+                          pill(SubFilter.inApp, 'Подключены в ЭлPay', Brand.info),
+                          pill(SubFilter.fresh, 'Новые за месяц'),
+                        ],
+                      ),
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                pill(SubFilter.all, 'Все'),
+                                pill(SubFilter.paid, 'Оплатили', Brand.primary),
+                                pill(SubFilter.partial, 'Частично', Brand.warning),
+                                pill(SubFilter.unpaid, 'Не оплатили', Brand.danger),
+                                pill(SubFilter.debt, 'С долгом', const Color(0xFFB03A28)),
+                                pill(SubFilter.inApp, 'Подключены в ЭлPay', Brand.info),
+                                pill(SubFilter.fresh, 'Новые за месяц'),
+                              ],
                             ),
-                            onChanged: (_) => setState(() => _page = 0),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 12),
+                          SizedBox(width: 280, child: search),
+                        ],
+                      ),
                     if (_selected.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Container(
                         padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
                         decoration: BoxDecoration(color: Brand.light2, borderRadius: BorderRadius.circular(12)),
-                        child: Row(
+                        child: Flex(
+                          direction: narrow ? Axis.vertical : Axis.horizontal,
+                          crossAxisAlignment: narrow ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                           children: [
                             Text(
                               'Выбрано ${nf(_selected.length)}',
                               style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.p700),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
+                            const SizedBox(width: 12, height: 4),
+                            _maybeExpanded(
+                              expand: !narrow,
                               child: Text(
                                 '${nf(selectedViews.where((v) => v.sub.inApp).length)} подключены в ЭлPay — push дойдёт бесплатно',
                                 style: const TextStyle(fontSize: 12.5, color: Brand.p700),
                               ),
                             ),
-                            FilledButton.icon(
-                              onPressed: () => _remind(selectedViews),
-                              icon: const Icon(Icons.notifications_active_outlined, size: 17),
-                              label: const Text('Напомнить об оплате'),
+                            if (narrow) const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                FilledButton.icon(
+                                  onPressed: () => _remind(selectedViews),
+                                  icon: const Icon(Icons.notifications_active_outlined, size: 17),
+                                  label: const Text('Напомнить об оплате'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => _exportExcel(selectedViews),
+                                  icon: const Icon(Icons.download_rounded, size: 17),
+                                  label: const Text('Выгрузить'),
+                                ),
+                                IconButton(onPressed: () => setState(_selected.clear), icon: const Icon(Icons.close_rounded), tooltip: 'Снять выделение'),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            OutlinedButton.icon(
-                              onPressed: () => _exportExcel(selectedViews),
-                              icon: const Icon(Icons.download_rounded, size: 17),
-                              label: const Text('Выгрузить'),
-                            ),
-                            IconButton(onPressed: () => setState(_selected.clear), icon: const Icon(Icons.close_rounded), tooltip: 'Снять выделение'),
                           ],
                         ),
                       ),
@@ -279,118 +313,165 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
                   ],
                 ),
               ),
-              Grid(
-                cols: [
-                  const Col('', width: 40),
-                  const Col('Лицевой', width: 100),
-                  if (compact) const Col('ФИО и адрес', flex: 5) else ...const [Col('ФИО', flex: 3), Col('Адрес', flex: 4)],
-                  if (!compact) const Col('Жильцов', width: 70, right: true),
-                  const Col('Начислено', width: 90, right: true),
-                  const Col('Оплачено', width: 86, right: true),
-                  const Col('Статус оплаты', width: 180),
-                  if (wide) const Col('Канал', flex: 2),
-                  if (!compact) const Col('В ЭлPay', width: 76),
-                ],
-                selected: (i) => _selected.contains(shown[i].sub.account),
-                onTap: (i) => openSubscriberCard(context, shown[i].sub.account),
-                empty: Empty(
-                  icon: Icons.search_off_rounded,
-                  title: 'Никого не нашли',
-                  text: _q.text.isEmpty ? 'В этом фильтре пока пусто' : 'Проверьте лицевой или попробуйте часть фамилии',
-                ),
-                rows: [
-                  for (final v in shown)
-                    [
-                      Checkbox(
-                        value: _selected.contains(v.sub.account),
-                        onChanged: (on) => setState(() => on == true ? _selected.add(v.sub.account) : _selected.remove(v.sub.account)),
+              if (narrow)
+                Column(
+                  children: [
+                    if (shown.isEmpty)
+                      Empty(
+                        icon: Icons.search_off_rounded,
+                        title: 'Никого не нашли',
+                        text: _q.text.isEmpty ? 'В этом фильтре пока пусто' : 'Проверьте лицевой или попробуйте часть фамилии',
                       ),
-                      Text(v.sub.account, style: T.num.copyWith(fontWeight: FontWeight.w700)),
-                      if (compact)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              v.sub.name,
-                              style: T.td.copyWith(fontWeight: FontWeight.w600),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              v.sub.address,
-                              style: T.td.copyWith(color: Brand.muted, fontSize: 12),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        )
-                      else ...[
-                        Text(
-                          v.sub.name,
-                          style: T.td.copyWith(fontWeight: FontWeight.w600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                    for (final v in shown)
+                      _PhoneRow(
+                        view: v,
+                        selected: _selected.contains(v.sub.account),
+                        onSelect: (on) => setState(() => on ? _selected.add(v.sub.account) : _selected.remove(v.sub.account)),
+                        onTap: () => openSubscriberCard(context, v.sub.account),
+                      ),
+                  ],
+                )
+              else
+                Grid(
+                  cols: [
+                    const Col('', width: 40),
+                    const Col('Лицевой', width: 100),
+                    if (compact) const Col('ФИО и адрес', flex: 5) else ...const [Col('ФИО', flex: 3), Col('Адрес', flex: 4)],
+                    if (!compact) const Col('Жильцов', width: 70, right: true),
+                    const Col('Начислено', width: 90, right: true),
+                    const Col('Оплачено', width: 86, right: true),
+                    const Col('Статус оплаты', width: 180),
+                    if (wide) const Col('Канал', flex: 2),
+                    if (!compact) const Col('В ЭлPay', width: 76),
+                  ],
+                  selected: (i) => _selected.contains(shown[i].sub.account),
+                  onTap: (i) => openSubscriberCard(context, shown[i].sub.account),
+                  empty: Empty(
+                    icon: Icons.search_off_rounded,
+                    title: 'Никого не нашли',
+                    text: _q.text.isEmpty ? 'В этом фильтре пока пусто' : 'Проверьте лицевой или попробуйте часть фамилии',
+                  ),
+                  rows: [
+                    for (final v in shown)
+                      [
+                        Checkbox(
+                          value: _selected.contains(v.sub.account),
+                          onChanged: (on) => setState(() => on == true ? _selected.add(v.sub.account) : _selected.remove(v.sub.account)),
                         ),
-                        Text(
-                          v.sub.address,
-                          style: T.td.copyWith(color: Brand.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        Text(v.sub.account, style: T.num.copyWith(fontWeight: FontWeight.w700)),
+                        if (compact)
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                v.sub.name,
+                                style: T.td.copyWith(fontWeight: FontWeight.w600),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                v.sub.address,
+                                style: T.td.copyWith(color: Brand.muted, fontSize: 12),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          )
+                        else ...[
+                          Text(
+                            v.sub.name,
+                            style: T.td.copyWith(fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            v.sub.address,
+                            style: T.td.copyWith(color: Brand.muted),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        if (!compact) Text('${v.sub.residents}', style: T.num),
+                        Text(v.charged > 0 ? som(v.charged) : '—', style: T.num),
+                        Text(v.charged > 0 ? som(v.paid) : '—', style: T.num.copyWith(color: v.paid > 0 ? Brand.ink : Brand.muted)),
+                        statusChip(v),
+                        if (wide)
+                          Text(
+                            v.lastPayment == null
+                                ? '—'
+                                : '${channelLabel(v.lastPayment!.channel)}${v.lastPayment!.channel == Channel.elpay ? ' · ${v.lastPayment!.method}' : ''}',
+                            style: T.td.copyWith(color: v.lastPayment == null ? Brand.muted2 : Brand.ink2),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        if (!compact)
+                          v.sub.inApp
+                              ? const Chip2('Да', tone: Tone.info, icon: Icons.check_rounded)
+                              : const Text('Нет', style: TextStyle(fontSize: 13, color: Brand.muted)),
                       ],
-                      if (!compact) Text('${v.sub.residents}', style: T.num),
-                      Text(v.charged > 0 ? som(v.charged) : '—', style: T.num),
-                      Text(v.charged > 0 ? som(v.paid) : '—', style: T.num.copyWith(color: v.paid > 0 ? Brand.ink : Brand.muted)),
-                      statusChip(v),
-                      if (wide)
-                        Text(
-                          v.lastPayment == null
-                              ? '—'
-                              : '${channelLabel(v.lastPayment!.channel)}${v.lastPayment!.channel == Channel.elpay ? ' · ${v.lastPayment!.method}' : ''}',
-                          style: T.td.copyWith(color: v.lastPayment == null ? Brand.muted2 : Brand.ink2),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      if (!compact)
-                        v.sub.inApp
-                            ? const Chip2('Да', tone: Tone.info, icon: Icons.check_rounded)
-                            : const Text('Нет', style: TextStyle(fontSize: 13, color: Brand.muted)),
+                  ],
+                ),
+              if (narrow) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Wrap(
+                    children: [
+                      TextButton.icon(
+                        onPressed: shown.isEmpty
+                            ? null
+                            : () => setState(() {
+                                if (allShownSelected) {
+                                  _selected.removeAll(shown.map((v) => v.sub.account));
+                                } else {
+                                  _selected.addAll(shown.map((v) => v.sub.account));
+                                }
+                              }),
+                        icon: Icon(allShownSelected ? Icons.deselect : Icons.select_all, size: 17),
+                        label: Text(allShownSelected ? 'Снять со страницы' : 'Выбрать страницу'),
+                      ),
+                      TextButton.icon(
+                        onPressed: list.isEmpty ? null : () => _exportExcel(list),
+                        icon: const Icon(Icons.table_view_outlined, size: 17),
+                        label: Text('Весь список в Excel · ${nf(list.length)}'),
+                      ),
                     ],
-                ],
-              ),
-              Row(
-                children: [
-                  const SizedBox(width: 20),
-                  Flexible(
-                    child: Wrap(
-                      children: [
-                        TextButton.icon(
-                          onPressed: shown.isEmpty
-                              ? null
-                              : () => setState(() {
-                                  if (allShownSelected) {
-                                    _selected.removeAll(shown.map((v) => v.sub.account));
-                                  } else {
-                                    _selected.addAll(shown.map((v) => v.sub.account));
-                                  }
-                                }),
-                          icon: Icon(allShownSelected ? Icons.deselect : Icons.select_all, size: 17),
-                          label: Text(allShownSelected ? 'Снять со страницы' : 'Выбрать страницу'),
-                        ),
-                        TextButton.icon(
-                          onPressed: list.isEmpty ? null : () => _exportExcel(list),
-                          icon: const Icon(Icons.table_view_outlined, size: 17),
-                          label: Text('Весь список в Excel · ${nf(list.length)}'),
-                        ),
-                      ],
+                  ),
+                ),
+                Pager(page: page, total: list.length, perPage: _perPage, onPage: (p) => setState(() => _page = p)),
+              ] else
+                Row(
+                  children: [
+                    const SizedBox(width: 20),
+                    Flexible(
+                      child: Wrap(
+                        children: [
+                          TextButton.icon(
+                            onPressed: shown.isEmpty
+                                ? null
+                                : () => setState(() {
+                                    if (allShownSelected) {
+                                      _selected.removeAll(shown.map((v) => v.sub.account));
+                                    } else {
+                                      _selected.addAll(shown.map((v) => v.sub.account));
+                                    }
+                                  }),
+                            icon: Icon(allShownSelected ? Icons.deselect : Icons.select_all, size: 17),
+                            label: Text(allShownSelected ? 'Снять со страницы' : 'Выбрать страницу'),
+                          ),
+                          TextButton.icon(
+                            onPressed: list.isEmpty ? null : () => _exportExcel(list),
+                            icon: const Icon(Icons.table_view_outlined, size: 17),
+                            label: Text('Весь список в Excel · ${nf(list.length)}'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: Pager(page: page, total: list.length, perPage: _perPage, onPage: (p) => setState(() => _page = p)),
-                  ),
-                ],
-              ),
+                    Expanded(
+                      child: Pager(page: page, total: list.length, perPage: _perPage, onPage: (p) => setState(() => _page = p)),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
@@ -857,6 +938,68 @@ class _SubscriberFormState extends ConsumerState<_SubscriberForm> {
           ],
           if (_error != null && _errorField == null) ...[const SizedBox(height: 12), Note(tone: Tone.bad, child: Text(_error!))],
         ],
+      ),
+    );
+  }
+}
+
+/// Expanded в строке и обычный виджет в столбике: в столбике внутри
+/// прокрутки высота не ограничена, и Expanded там — ошибка раскладки.
+Widget _maybeExpanded({required bool expand, required Widget child}) => expand ? Expanded(child: child) : child;
+
+/// Абонент строкой на телефоне: таблица в 390 px не помещается.
+class _PhoneRow extends StatelessWidget {
+  const _PhoneRow({required this.view, required this.selected, required this.onSelect, required this.onTap});
+  final SubscriberView view;
+  final bool selected;
+  final ValueChanged<bool> onSelect;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = view;
+    return Material(
+      color: selected ? const Color(0xFFF2FBF7) : Colors.white,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Brand.line2)),
+          ),
+          child: Row(
+            children: [
+              Checkbox(value: selected, onChanged: (on) => onSelect(on == true)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      v.sub.name,
+                      style: T.td.copyWith(fontWeight: FontWeight.w700),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '${v.sub.account} · ${v.sub.address}',
+                      style: T.td.copyWith(color: Brand.muted, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Flexible(child: statusChip(v)),
+                        const SizedBox(width: 8),
+                        Text(v.charged > 0 ? '${som(v.paid)} из ${som(v.charged)}' : '—', style: T.num.copyWith(fontSize: 12.5)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/s.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
+import '../../data/models.dart';
 import '../../state/providers.dart';
 
 /// Адреса уведомлений: куда присылать предупреждения об отключениях.

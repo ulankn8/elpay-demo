@@ -131,7 +131,7 @@ class OverviewPage extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, c) {
-        final cols = c.maxWidth > 1100 ? 4 : 2;
+        final cols = c.maxWidth > 1100 ? 4 : (c.maxWidth > 560 ? 2 : 1);
         return PageBody(
           children: [
             _GridOf(cols: cols, children: kpis),
@@ -399,7 +399,7 @@ class _Rate extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       SizedBox(
-        width: 170,
+        width: isNarrow(context) ? 110 : 170,
         child: Text(
           label,
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Brand.ink3),
@@ -437,9 +437,11 @@ class _Legend extends StatelessWidget {
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
       const SizedBox(width: 6),
-      Text(
-        text,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Brand.ink3),
+      Flexible(
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Brand.ink3),
+        ),
       ),
     ],
   );

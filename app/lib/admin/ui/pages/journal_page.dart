@@ -29,7 +29,10 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final now = s.now();
     return PageBody(
       children: [
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilterPill(label: 'Все', count: all.length, selected: _kind == null, onTap: () => setState(() => _kind = null)),
             const SizedBox(width: 8),
@@ -46,7 +49,6 @@ class _JournalPageState extends ConsumerState<JournalPage> {
               selected: _kind == ImportKind.charges,
               onTap: () => setState(() => _kind = ImportKind.charges),
             ),
-            const Spacer(),
             FilledButton.icon(
               onPressed: () => context.go('/svc/import'),
               icon: const Icon(Icons.upload_rounded, size: 18),

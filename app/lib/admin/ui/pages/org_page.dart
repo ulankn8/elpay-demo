@@ -110,10 +110,10 @@ class _OrgPageState extends ConsumerState<OrgPage> {
       );
     }
 
-    Widget row(List<Widget> ch) => Row(
+    Widget row(List<Widget> ch) => AdaptiveRow(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < ch.length; i++) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: ch[i])],
+        for (var i = 0; i < ch.length; i++) ...[if (i > 0) const SizedBox(width: 12), Grow(child: ch[i])],
       ],
     );
     Widget next(VoidCallback on) => Align(
@@ -253,8 +253,10 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                 ),
               ]),
               const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 10,
+                runSpacing: 8,
                 children: [
                   OutlinedButton(
                     onPressed: () async {
@@ -290,8 +292,10 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 10,
+                runSpacing: 8,
                 children: [
                   OutlinedButton(onPressed: () => toast(context, 'Приглашение отправлено ещё раз'), child: const Text('Напомнить сотруднику')),
                   const SizedBox(width: 10),
@@ -393,12 +397,13 @@ class _OrgPageState extends ConsumerState<OrgPage> {
           ],
         ),
         const SizedBox(height: 16),
-        Row(
+        AdaptiveRow(
           crossAxisAlignment: CrossAxisAlignment.start,
+          gap: 16,
           children: [
-            Expanded(flex: 3, child: steps),
+            Grow(flex: 3, child: steps),
             const SizedBox(width: 16),
-            Expanded(flex: 2, child: side),
+            Grow(flex: 2, child: side),
           ],
         ),
       ],

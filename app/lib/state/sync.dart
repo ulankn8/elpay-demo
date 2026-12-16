@@ -26,6 +26,10 @@ final syncWatcherProvider = Provider<void>((ref) {
     busy = true;
     try {
       final sent = await ref.read(accountsRepoProvider).flushOutbox();
+      // Правки профиля (семья, адреса, прочитанные уведомления) — в той же
+      // очереди, разгружает их свой владелец.
+      final profileSent = await ref.read(profileRepoProvider).flushOutbox();
+      if (!disposed && profileSent > 0) Log.i(_tag, '$reason: отправлено правок профиля — $profileSent');
       if (disposed || sent == 0) return;
       Log.i(_tag, '$reason: отправлено отложенных операций — $sent');
       // Счета и начисления изменились на той стороне — перечитываем.

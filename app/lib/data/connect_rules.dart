@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/billing_period.dart';
 import '../core/failure.dart';
 import '../core/ids.dart';
 import '../core/result.dart';
@@ -114,6 +115,8 @@ class ChargeLine {
   final CandidateView view;
   final double amount;
   final String period;
+
+  BillingPeriod? get billingPeriod => BillingPeriod.tryParse(period);
   final DateTime due;
 
   /// Расшифровка начисления: показания, тариф, итог.

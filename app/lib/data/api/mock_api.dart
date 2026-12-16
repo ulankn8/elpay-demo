@@ -265,6 +265,132 @@ class MockElPayApi implements ElPayApi {
     ];
   }
 
+  // ───────────────────────── профиль и лента ─────────────────────────
+  //
+  // Демо-сервер хранит их под своим ключом: правки (новый участник семьи,
+  // удалённый адрес, прочитанное уведомление) переживают перезапуск
+  // так же, как подключённые счета.
+
+  static const _profileKey = '${CacheKeys.mockServer}.profile';
+
+  Map<String, dynamic> _profile() {
+    final saved = store.readMap(_profileKey);
+    if (saved != null) return Map.of(saved);
+    final now = _clock();
+    return {
+      'notices': [for (final n in Demo.notices(now)) n.toJson()],
+      'family': [for (final m in Demo.familyDemo) m.toJson()],
+      'devices': [for (final d in Demo.devicesDemo) d.toJson()],
+      'addresses': [for (final a in Demo.addressesDemo) a.toJson()],
+      'tickets': <Object>[],
+    };
+  }
+
+  List<Map<String, dynamic>> _rows(String key) =>
+      [for (final r in (_profile()[key] as List? ?? const [])) (r as Map).cast<String, dynamic>()];
+
+  Future<void> _put(String key, List<Map<String, dynamic>> rows) async {
+    final p = _profile()..[key] = rows;
+    await store.writeJson(_profileKey, p, now: _clock());
+  }
+
+  Future<List<T>> _get<T>(String key, T Function(Map<String, dynamic>) parse) async {
+    await _wait();
+    return [for (final r in _rows(key)) parse(r)];
+  }
+
+  Future<void> _upsert(String key, Map<String, dynamic> row) async {
+    await _wait();
+    final rows = _rows(key);
+    final i = rows.indexWhere((r) => r['id'] == row['id']);
+    i < 0 ? rows.add(row) : rows[i] = row;
+    await _put(key, rows);
+  }
+
+  Future<void> _delete(String key, String id) async {
+    await _wait();
+    final rows = _rows(key);
+    if (!rows.any((r) => r['id'] == id)) throw const AppFailure.notFound();
+    await _put(key, [for (final r in rows) if (r['id'] != id) r]);
+  }
+
+  @override
+  Future<List<NoticeItem>> notices() => _get('notices', NoticeItem.fromJson);
+
+  @override
+  Future<void> markNoticesRead(List<String> ids) async {
+    await _wait();
+    await _put('notices', [
+      for (final r in _rows('notices')) ids.contains(r['id']) ? {...r, 'read': true} : r,
+    ]);
+  }
+
+  @override
+  Future<List<EventItem>> events() async {
+    await _wait();
+    return Demo.events(_clock());
+  }
+
+  @override
+  Future<List<TicketItem>> tickets() => _get('tickets', TicketItem.fromJson);
+
+  @override
+  Future<void> returnTicket(String id) async {
+    // Билеты демо покупаются на телефоне (через заглушку оплаты), сервер
+    // о них не знает: возврат неизвестного билета — не ошибка.
+    await _wait();
+    await _put('tickets', [for (final r in _rows('tickets')) if (r['id'] != id) r]);
+  }
+
+  @override
+  Future<List<FamilyMember>> family() => _get('family', FamilyMember.fromJson);
+
+  @override
+  Future<FamilyMember> saveFamilyMember(FamilyMember member) async {
+    await _upsert('family', member.toJson());
+    return member;
+  }
+
+  @override
+  Future<void> removeFamilyMember(String id) => _delete('family', id);
+
+  @override
+  Future<List<DeviceItem>> devices() => _get('devices', DeviceItem.fromJson);
+
+  @override
+  Future<void> revokeDevice(String id) => _delete('devices', id);
+
+  @override
+  Future<List<AddressItem>> addresses() => _get('addresses', AddressItem.fromJson);
+
+  @override
+  Future<AddressItem> saveAddress(AddressItem address) async {
+    await _upsert('addresses', address.toJson());
+    return address;
+  }
+
+  @override
+  Future<void> removeAddress(String id) => _delete('addresses', id);
+
+  // ─────────────────────────────── push ───────────────────────────────
+
+  /// Телефоны, зарегистрированные для push: токен → регистрация.
+  /// Демо-сервер ничего не отправляет, но тест видит, что клиент
+  /// регистрируется при входе и снимает регистрацию при выходе.
+  final Map<String, DeviceRegistration> pushDevices = {};
+
+  @override
+  Future<void> registerDevice(DeviceRegistration device) async {
+    await _wait();
+    pushDevices[device.token] = device;
+  }
+
+  @override
+  Future<void> unregisterDevice(String token) async {
+    await _wait();
+    pushDevices.remove(token);
+  }
+
   // ─────────────────────────────── запись ───────────────────────────────
 
   @override

@@ -124,7 +124,7 @@ class CandidateTile extends StatelessWidget {
                             style: context.t.bodySmall),
                         const SizedBox(height: 4),
                         Text(
-                          '${s.accountHolder}: ${candidate.holder} · ${candidate.amount > 0 ? '${s.lastCharge}, ${s.tr(candidate.period)}' : s.noCharges}',
+                          '${s.accountHolder}: ${candidate.holder} · ${candidate.amount > 0 ? '${s.lastCharge}, ${s.periodLabel(candidate.period)}' : s.noCharges}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.t.labelSmall?.copyWith(color: c.muted2),

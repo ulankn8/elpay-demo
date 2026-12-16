@@ -204,4 +204,85 @@ class HttpElPayApi implements ElPayApi {
         if (p is Map<String, dynamic>) Payment.fromJson(p),
     ];
   }
+
+  /// `POST /devices {token, platform, locale}`
+  @override
+  Future<void> registerDevice(DeviceRegistration device) async {
+    await _client.postJson('/devices', body: device.toJson());
+  }
+
+  /// `DELETE /devices/{token}`
+  @override
+  Future<void> unregisterDevice(String token) async {
+    await _client.deleteJson('/devices/${Uri.encodeComponent(token)}');
+  }
+
+  List<T> _list<T>(List<dynamic> raw, T Function(Map<String, dynamic>) parse) => [
+        for (final e in raw)
+          if (e is Map<String, dynamic>) parse(e),
+      ];
+
+  /// `GET /notices`
+  @override
+  Future<List<NoticeItem>> notices() async => _list(await _client.getList('/notices'), NoticeItem.fromJson);
+
+  /// `POST /notices/read {ids}`
+  @override
+  Future<void> markNoticesRead(List<String> ids) async {
+    await _client.postJson('/notices/read', body: {'ids': ids});
+  }
+
+  /// `GET /events`
+  @override
+  Future<List<EventItem>> events() async => _list(await _client.getList('/events'), EventItem.fromJson);
+
+  /// `GET /tickets`
+  @override
+  Future<List<TicketItem>> tickets() async => _list(await _client.getList('/tickets'), TicketItem.fromJson);
+
+  /// `DELETE /tickets/{id}` — возврат билета.
+  @override
+  Future<void> returnTicket(String id) async {
+    await _client.deleteJson('/tickets/$id');
+  }
+
+  /// `GET /family`
+  @override
+  Future<List<FamilyMember>> family() async => _list(await _client.getList('/family'), FamilyMember.fromJson);
+
+  /// `PUT /family/{id}` — пригласить или изменить права.
+  @override
+  Future<FamilyMember> saveFamilyMember(FamilyMember member) async =>
+      FamilyMember.fromJson(await _client.putJson('/family/${member.id}', body: member.toJson()));
+
+  /// `DELETE /family/{id}`
+  @override
+  Future<void> removeFamilyMember(String id) async {
+    await _client.deleteJson('/family/$id');
+  }
+
+  /// `GET /sessions` — устройства, с которых входили.
+  @override
+  Future<List<DeviceItem>> devices() async => _list(await _client.getList('/sessions'), DeviceItem.fromJson);
+
+  /// `DELETE /sessions/{id}`
+  @override
+  Future<void> revokeDevice(String id) async {
+    await _client.deleteJson('/sessions/$id');
+  }
+
+  /// `GET /addresses`
+  @override
+  Future<List<AddressItem>> addresses() async => _list(await _client.getList('/addresses'), AddressItem.fromJson);
+
+  /// `PUT /addresses/{id}`
+  @override
+  Future<AddressItem> saveAddress(AddressItem address) async =>
+      AddressItem.fromJson(await _client.putJson('/addresses/${address.id}', body: address.toJson()));
+
+  /// `DELETE /addresses/{id}`
+  @override
+  Future<void> removeAddress(String id) async {
+    await _client.deleteJson('/addresses/$id');
+  }
 }

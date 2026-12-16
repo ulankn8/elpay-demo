@@ -118,4 +118,38 @@ class ProbeElPayApi implements ElPayApi {
   @override
   Future<List<Payment>> history({DateTime? from, DateTime? to, String? cursor}) =>
       _call('history', () => inner.history(from: from, to: to, cursor: cursor));
+
+  @override
+  Future<void> registerDevice(DeviceRegistration device) =>
+      _call('registerDevice', () => inner.registerDevice(device));
+
+  @override
+  Future<void> unregisterDevice(String token) => _call('unregisterDevice', () => inner.unregisterDevice(token));
+
+  @override
+  Future<List<NoticeItem>> notices() => _call('notices', inner.notices);
+  @override
+  Future<void> markNoticesRead(List<String> ids) => _call('markNoticesRead', () => inner.markNoticesRead(ids));
+  @override
+  Future<List<EventItem>> events() => _call('events', inner.events);
+  @override
+  Future<List<TicketItem>> tickets() => _call('tickets', inner.tickets);
+  @override
+  Future<void> returnTicket(String id) => _call('returnTicket', () => inner.returnTicket(id));
+  @override
+  Future<List<FamilyMember>> family() => _call('family', inner.family);
+  @override
+  Future<FamilyMember> saveFamilyMember(FamilyMember member) => _call('saveFamilyMember', () => inner.saveFamilyMember(member));
+  @override
+  Future<void> removeFamilyMember(String id) => _call('removeFamilyMember', () => inner.removeFamilyMember(id));
+  @override
+  Future<List<DeviceItem>> devices() => _call('devices', inner.devices);
+  @override
+  Future<void> revokeDevice(String id) => _call('revokeDevice', () => inner.revokeDevice(id));
+  @override
+  Future<List<AddressItem>> addresses() => _call('addresses', inner.addresses);
+  @override
+  Future<AddressItem> saveAddress(AddressItem address) => _call('saveAddress', () => inner.saveAddress(address));
+  @override
+  Future<void> removeAddress(String id) => _call('removeAddress', () => inner.removeAddress(id));
 }

@@ -22,12 +22,14 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   CatIcon(o.cat, size: 48),
                   const SizedBox(width: 14),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(o.legalName.isEmpty ? o.name : o.legalName, style: T.h1),
-                      Text('${o.service} · Ош', style: T.sub),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(o.legalName.isEmpty ? o.name : o.legalName, style: T.h1),
+                        Text('${o.service} · Ош', style: T.sub),
+                      ],
+                    ),
                   ),
                 ],
               ),

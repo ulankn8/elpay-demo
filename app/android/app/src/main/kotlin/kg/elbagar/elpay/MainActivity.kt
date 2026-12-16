@@ -1,5 +1,6 @@
 package kg.elbagar.elpay
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity нужна диалогу биометрии (пакет local_auth).
+class MainActivity : FlutterFragmentActivity()

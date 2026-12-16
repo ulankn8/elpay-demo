@@ -536,8 +536,9 @@ class DefaultAccountsRepository implements AccountsRepository {
           );
           return result.isOk;
         default:
-          // Чужая операция (платёж) — не наша забота, оставляем в очереди.
-          return false;
+          // Чужая операция (платёж, профиль) — не наша забота: null оставляет
+          // её в очереди нетронутой, без засчитанной попытки.
+          return null;
       }
     });
   }

@@ -7,6 +7,7 @@ import '../core/clock.dart';
 import '../core/ids.dart';
 import '../core/net/connectivity.dart';
 import '../core/net/outbox.dart';
+import '../core/platform.dart';
 import '../core/prefs.dart';
 import '../data/accounts_repository.dart';
 import '../data/api/api_client.dart';
@@ -18,6 +19,7 @@ import '../data/bills_repository.dart';
 import '../data/catalog_repository.dart';
 import '../data/connect_rules.dart';
 import '../data/payments_repository.dart';
+import '../data/profile_repository.dart';
 import '../data/stories_repository.dart';
 
 /// Состояние разъехалось по файлам (bills, accounts, connect, catalog,
@@ -28,6 +30,8 @@ export 'app_state.dart';
 export 'bills.dart';
 export 'catalog.dart';
 export 'connect.dart';
+export 'lock.dart';
+export 'push.dart';
 export 'sync.dart';
 
 // ───────────────────────── окружение ─────────────────────────
@@ -48,6 +52,10 @@ final clockProvider = Provider<Clock>((ref) => systemClock);
 
 /// Генерация id и ключей идемпотентности.
 final idGenProvider = Provider<IdGen>((ref) => DefaultIdGen(clock: ref.watch(clockProvider)));
+
+/// Есть ли живая камера для QR. В вебе и тестах — нет: экран показывает
+/// пример квитанции вместо видоискателя.
+final cameraScanProvider = Provider<bool>((ref) => runsOnPhone);
 
 /// Правила подключения счёта: чистые и синхронные, без состояния.
 final rulesProvider = Provider<ConnectRules>((ref) => const ConnectRules());
@@ -107,6 +115,15 @@ final paymentsRepoProvider = Provider<PaymentsRepository>(
 );
 
 final storiesRepoProvider = Provider<StoriesRepository>((ref) => MockStoriesRepository());
+
+/// История, лента, афиша, билеты, семья, устройства и адреса.
+final profileRepoProvider = Provider<ProfileRepository>((ref) => DefaultProfileRepository(
+      api: ref.watch(apiProvider),
+      store: ref.watch(localStoreProvider),
+      outbox: ref.watch(outboxProvider),
+      connectivity: ref.watch(connectivityProvider),
+      clock: ref.watch(clockProvider),
+    ));
 
 final billsRepoProvider = Provider<BillsRepository>((ref) => DefaultBillsRepository(
       api: ref.watch(apiProvider),

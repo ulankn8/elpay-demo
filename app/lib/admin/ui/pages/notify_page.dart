@@ -76,7 +76,7 @@ class _NotifyPageState extends ConsumerState<NotifyPage> {
     Widget segCard(Segment g, String label) {
       final n = s.segment(g).length;
       final on = _seg == g;
-      return Expanded(
+      return Grow(
         child: Material(
           color: on ? Brand.light2 : Colors.white,
           shape: RoundedRectangleBorder(
@@ -119,7 +119,8 @@ class _NotifyPageState extends ConsumerState<NotifyPage> {
           ),
           const Text('1 · Кому', style: T.h3),
           const SizedBox(height: 8),
-          Row(
+          AdaptiveRow(
+            gap: 8,
             children: [
               segCard(Segment.unpaid, 'Не оплатили ${monthsNom[s.openPeriod.month - 1]}'),
               const SizedBox(width: 10),
@@ -201,9 +202,9 @@ class _NotifyPageState extends ConsumerState<NotifyPage> {
           const SizedBox(height: 18),
           const Divider(),
           const SizedBox(height: 14),
-          Row(
+          AdaptiveRow(
             children: [
-              Expanded(
+              Grow(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

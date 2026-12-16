@@ -18,7 +18,8 @@ class _ApiPageState extends ConsumerState<ApiPage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget way(IconData i, String title, String status, Tone tone, List<String> points) => Expanded(
+    Widget way(IconData i, String title, String status, Tone tone, List<String> points) => Grow(
+      breakpoint: 900,
       child: Panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +43,7 @@ class _ApiPageState extends ConsumerState<ApiPage> {
         ),
       ),
     );
-    Widget box(String t, String sub, {bool dark = false, bool yellow = false}) => Expanded(
+    Widget box(String t, String sub, {bool dark = false, bool yellow = false}) => Grow(
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: dark ? K.side : (yellow ? const Color(0xFFFFF8DB) : Brand.light2), borderRadius: BorderRadius.circular(12)),
@@ -59,9 +60,13 @@ class _ApiPageState extends ConsumerState<ApiPage> {
         ),
       ),
     );
-    const arrow = Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8),
-      child: Icon(Icons.arrow_forward_rounded, color: Brand.p700),
+    // На телефоне схема идёт сверху вниз — и стрелки смотрят вниз.
+    final arrow = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: RotatedBox(
+        quarterTurns: isNarrow(context) ? 1 : 0,
+        child: const Icon(Icons.arrow_forward_rounded, color: Brand.p700),
+      ),
     );
 
     return PageBody(
@@ -73,7 +78,8 @@ class _ApiPageState extends ConsumerState<ApiPage> {
         ),
         const SizedBox(height: 16),
         IntrinsicHeight(
-          child: Row(
+          child: AdaptiveRow(
+            breakpoint: 900,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               way(Icons.upload_file_rounded, 'Файл из 1С', 'работает', Tone.ok, const [
@@ -102,7 +108,8 @@ class _ApiPageState extends ConsumerState<ApiPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const PanelHead('Как пойдут данные', sub: 'Служба ставит обработку ЭлPay в свою 1С — за 15 минут, без программиста, если конфигурация типовая'),
-              Row(
+              AdaptiveRow(
+                gap: 4,
                 children: [
                   box('1С службы', 'абоненты и начисления', yellow: true),
                   arrow,
@@ -126,10 +133,11 @@ class _ApiPageState extends ConsumerState<ApiPage> {
         ),
         const SizedBox(height: 16),
         Panel(
-          child: Row(
+          child: AdaptiveRow(
             crossAxisAlignment: CrossAxisAlignment.start,
+            gap: 20,
             children: [
-              const Expanded(
+              const Grow(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

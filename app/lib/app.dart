@@ -8,6 +8,7 @@ import 'core/analytics.dart';
 import 'core/app_theme.dart';
 import 'core/l10n/s.dart';
 import 'data/models.dart';
+import 'features/auth/lock_screen.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/otp_page.dart';
 import 'features/auth/setup_page.dart';
@@ -220,6 +221,13 @@ class ElPayApp extends ConsumerWidget {
     // отложенных операций. Без этой строки подключение, сделанное без
     // сети, лежало бы в очереди и не отправлялось никогда.
     ref.watch(syncWatcherProvider);
+    // Push: после входа телефон регистрируется на сервере, по нажатию на
+    // уведомление открывается нужный экран.
+    ref.watch(pushWatcherProvider);
+    ref.listen(pushMessagesProvider, (_, next) {
+      final link = next.value?.link;
+      if (link != null && link.startsWith('/')) router.push(link);
+    });
     return MaterialApp.router(
       title: 'ЭлPay',
       debugShowCheckedModeBanner: false,
@@ -240,6 +248,8 @@ class ElPayApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      // Замок кода-пароля — над навигатором: его не обходит ни ссылка, ни «назад».
+      builder: (context, child) => LockGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

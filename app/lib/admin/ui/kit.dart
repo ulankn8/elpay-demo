@@ -422,9 +422,13 @@ class FilterPill extends StatelessWidget {
               ),
               const SizedBox(width: 7),
             ],
-            Text(
-              label,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: selected ? Colors.white : Brand.ink3),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: selected ? Colors.white : Brand.ink3),
+              ),
             ),
             if (count != null) ...[
               const SizedBox(width: 6),
@@ -454,21 +458,25 @@ class Seg<V> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (v, label) in items)
-          GestureDetector(
-            onTap: () => onChanged(v),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: v == value ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: v == value ? const [BoxShadow(color: Color(0x1A1E2A32), blurRadius: 3, offset: Offset(0, 1))] : null,
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: v == value ? Brand.ink : Brand.muted),
+          Flexible(
+            child: GestureDetector(
+              onTap: () => onChanged(v),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: v == value ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: v == value ? const [BoxShadow(color: Color(0x1A1E2A32), blurRadius: 3, offset: Offset(0, 1))] : null,
+                  ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: v == value ? Brand.ink : Brand.muted),
+                  ),
                 ),
               ),
             ),
@@ -614,7 +622,12 @@ class Pager extends StatelessWidget {
     final items = <Widget>[];
     for (var i = 0; i < shown.length; i++) {
       if (i > 0 && shown[i] - shown[i - 1] > 1) {
-        items.add(const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('…', style: T.sub)));
+        items.add(
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: Text('…', style: T.sub),
+          ),
+        );
       }
       items.add(pg(shown[i]));
     }
@@ -655,35 +668,47 @@ class Steps extends StatelessWidget {
   final int current;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (var i = 0; i < labels.length; i++) ...[
-        if (i > 0) Container(width: 40, height: 1.5, margin: const EdgeInsets.symmetric(horizontal: 10), color: i <= current ? Brand.primary : Brand.line),
-        Container(
-          width: 26,
-          height: 26,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: i == current ? Brand.primary : (i < current ? Brand.light2 : Colors.white),
-            border: Border.all(color: i <= current ? Brand.primary : Brand.line, width: 1.5),
+  Widget build(BuildContext context) {
+    // На телефоне подпись только у текущего шага — иначе три подписи не влезают.
+    final narrow = isNarrow(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0)
+            Container(
+              width: narrow ? 16 : 40,
+              height: 1.5,
+              margin: EdgeInsets.symmetric(horizontal: narrow ? 6 : 10),
+              color: i <= current ? Brand.primary : Brand.line,
+            ),
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: i == current ? Brand.primary : (i < current ? Brand.light2 : Colors.white),
+              border: Border.all(color: i <= current ? Brand.primary : Brand.line, width: 1.5),
+            ),
+            child: i < current
+                ? const Icon(Icons.check_rounded, size: 15, color: Brand.p700)
+                : Text(
+                    '${i + 1}',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: i == current ? Brand.onPrimary : Brand.muted2),
+                  ),
           ),
-          child: i < current
-              ? const Icon(Icons.check_rounded, size: 15, color: Brand.p700)
-              : Text(
-                  '${i + 1}',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: i == current ? Brand.onPrimary : Brand.muted2),
-                ),
-        ),
-        const SizedBox(width: 9),
-        Text(
-          labels[i],
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: i == current ? Brand.ink : (i < current ? Brand.p700 : Brand.muted2)),
-        ),
+          if (!narrow || i == current) ...[
+            const SizedBox(width: 9),
+            Text(
+              labels[i],
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: i == current ? Brand.ink : (i < current ? Brand.p700 : Brand.muted2)),
+            ),
+          ],
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
 
 // ───────────────────────── поля ─────────────────────────
@@ -730,7 +755,7 @@ class Kv extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: labelWidth,
+                width: isNarrow(context) ? labelWidth * .7 : labelWidth,
                 child: Text(k, style: const TextStyle(fontSize: 13, color: Brand.muted)),
               ),
               Expanded(
@@ -859,7 +884,7 @@ void toast(BuildContext context, String text, {bool bad = false}) {
           style: const TextStyle(fontFamily: K.font, fontWeight: FontWeight.w600),
         ),
         backgroundColor: bad ? Brand.danger : Brand.ink,
-        width: 520,
+        width: (MediaQuery.sizeOf(context).width - 32).clamp(200, 520),
       ),
     );
 }
@@ -881,4 +906,84 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
     ),
   );
   return r ?? false;
+}
+
+// ───────────────────────── узкий экран ─────────────────────────
+
+/// Телефон или планшет в портрете: колонки складываются в столбик.
+bool isNarrow(BuildContext context, [double breakpoint = 760]) => MediaQuery.sizeOf(context).width < breakpoint;
+
+/// Часть [Split]: доля ширины ([flex]) или фиксированная ширина ([width]).
+class Part {
+  const Part(this.child, {this.flex = 1, this.width});
+  final Widget child;
+  final int flex;
+  final double? width;
+}
+
+/// Колонки рядом на широком экране и друг под другом на узком.
+class Split extends StatelessWidget {
+  const Split(this.parts, {super.key, this.gap = 16, this.breakpoint = 760, this.crossAxisAlignment = CrossAxisAlignment.start});
+  final List<Part> parts;
+  final double gap;
+  final double breakpoint;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isNarrow(context, breakpoint)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < parts.length; i++) ...[if (i > 0) SizedBox(height: gap), parts[i].child],
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: crossAxisAlignment,
+      children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) SizedBox(width: gap),
+          parts[i].width != null ? SizedBox(width: parts[i].width, child: parts[i].child) : Expanded(flex: parts[i].flex, child: parts[i].child),
+        ],
+      ],
+    );
+  }
+}
+
+/// Ряд на широком экране, столбик на узком. Тот же список детей:
+/// отступы `SizedBox(width: …)` в столбике просто не занимают места,
+/// а делящих ширину детей оборачивают в [Grow].
+class AdaptiveRow extends StatelessWidget {
+  const AdaptiveRow({super.key, required this.children, this.gap = 12, this.breakpoint = 760, this.crossAxisAlignment = CrossAxisAlignment.center});
+  final List<Widget> children;
+  final double gap;
+  final double breakpoint;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isNarrow(context, breakpoint)) return Row(crossAxisAlignment: crossAxisAlignment, children: children);
+    final items = [
+      for (final c in children)
+        if (!(c is SizedBox && c.child == null && c.height == null)) c,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[if (i > 0) SizedBox(height: gap), items[i]],
+      ],
+    );
+  }
+}
+
+/// Expanded в ряду [AdaptiveRow] и обычный виджет, когда ряд сложился в столбик.
+class Grow extends StatelessWidget {
+  const Grow({super.key, required this.child, this.flex = 1, this.breakpoint = 760});
+  final Widget child;
+  final int flex;
+  final double breakpoint;
+
+  @override
+  Widget build(BuildContext context) => isNarrow(context, breakpoint) ? child : Expanded(flex: flex, child: child);
 }

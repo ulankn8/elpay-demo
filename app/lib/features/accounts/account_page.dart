@@ -147,7 +147,7 @@ class _AccountBody extends ConsumerWidget {
                   AppRow(
                     leading: CatTile(cat.token, iconOf(cat), size: 42, radius: 12, soft: true),
                     title: s.tr(bills[i].title),
-                    subtitle: '${s.tr(bills[i].period)} · ${s.shortDueText(bills[i].due)}',
+                    subtitle: '${s.periodLabel(bills[i].period, at: bills[i].periodAt)} · ${s.shortDueText(bills[i].due)}',
                     trailing: bills[i].paid
                         ? AppChip(s.paidTitle, tone: ChipTone.ok)
                         : Amount(som(bills[i].amount), size: 15),

@@ -133,7 +133,7 @@ class _ChargeRow extends ConsumerWidget {
     return AppRow(
       leading: CatTile(cat.token, iconOf(cat), size: 42, radius: 12, soft: true),
       title: s.tr(line.view.title),
-      subtitle: '${s.tr(line.period)} · ${s.shortDueText(line.due)}',
+      subtitle: '${s.periodLabel(line.period)} · ${s.shortDueText(line.due)}',
       trailing: Amount(som(line.amount), size: 15),
       chevron: line.calc.isNotEmpty,
       onTap: line.calc.isEmpty ? null : () => openChargeSheet(context, ref, line),
@@ -184,7 +184,7 @@ class _ChargeSheet extends StatelessWidget {
 
     return AppSheet(
       title: s.howCharged,
-      lead: '${s.tr(line.period)} · ${s.tr(c.serviceTitle)}',
+      lead: '${s.periodLabel(line.period)} · ${s.tr(c.serviceTitle)}',
       header: Row(
         children: [
           CatTile(cat.token, iconOf(cat), size: 46, radius: 13, soft: true),

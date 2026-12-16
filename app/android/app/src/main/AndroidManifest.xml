@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Сеть нужна релизной сборке: в debug/profile разрешение добавляет Flutter,
+         а без этой строки сборка из магазина не дойдёт до сервера. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Камера — для оплаты по QR с квитанции; телефон без камеры приложение не теряет. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Вход и подтверждение платежа по отпечатку или лицу. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
         android:label="ЭлPay"
         android:name="${applicationName}"

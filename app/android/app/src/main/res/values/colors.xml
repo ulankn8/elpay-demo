@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тёмный фон карточек ЭлPay: фон иконки и экрана запуска (tool/make_icons.py, BG). -->
+    <color name="elpay_brand_bg">#142229</color>
+</resources>

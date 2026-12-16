@@ -12,3 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Сборка Gradle-плагинов Flutter в android/ (не app/build)
+/build/
+.kotlin/

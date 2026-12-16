@@ -58,6 +58,15 @@ result.fold(
    подключение счёта), ложатся в `Outbox` и уходят, когда связь появится
    (`flushOutbox()`), максимум пять попыток.
 
+   Очередь общая: подключения счетов разгружает `AccountsRepository`, правки
+   профиля — `ProfileRepository`. Чужую операцию владелец пропускает
+   (`send` возвращает null), и попытка ей не засчитывается.
+
+Списки профиля (история, лента, афиша, билеты, семья, устройства, адреса)
+устроены одинаково — `SyncedList` в `state/app_state.dart`: сразу кэш, следом
+источник; правка видна мгновенно и уходит на сервер. Пока в очереди лежат
+правки списка, ответ сервера его не перетирает.
+
 Состояние сети даёт `ConnectivityService`. В демо это `ManualConnectivity`
 с переключателем в профиле («Для демонстрации» → «Режим без сети»),
 в бою сюда подставляется реализация поверх `connectivity_plus`.
@@ -112,6 +121,7 @@ flutter build apk --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
 |---|---|---|
 | Вход по SMS и Telegram | `data/auth_repository.dart` | реализация `AuthRepository` поверх своего OTP-сервиса |
 | Оплата | `data/payments_repository.dart` | реализация `PaymentsRepository` поверх эквайринга |
+| Push | `core/push.dart`, `state/push.dart` | `FirebasePushService` вместо `NoPushService` (см. `RELEASE.md`) |
 
 Оба подставляются одной строкой в `lib/state/providers.dart` — экраны
 оплаты и входа трогать не придётся.

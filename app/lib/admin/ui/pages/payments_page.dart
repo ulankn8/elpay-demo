@@ -65,7 +65,7 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
     const per = 20;
     final shown = list.skip(_page * per).take(per).toList();
 
-    Widget kpi(String l, double v, {String? note}) => Expanded(
+    Widget kpi(String l, double v, {String? note}) => Grow(
       child: Kpi(
         label: l,
         value: Money(v, size: 22, weight: FontWeight.w700),
@@ -76,7 +76,7 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
     return PageBody(
       children: [
         IntrinsicHeight(
-          child: Row(
+          child: AdaptiveRow(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               kpi('Оплачено за ${monthsNom[d.period.month - 1]}', d.paid, note: '${nf(s.payments.where((p) => p.period == d.period).length)} платежей'),
@@ -92,11 +92,12 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
         const SizedBox(height: 14),
         Panel(
           color: pending.isEmpty ? Colors.white : const Color(0xFFF2F7FE),
-          child: Row(
+          child: AdaptiveRow(
+            crossAxisAlignment: isNarrow(context) ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
-              SoftIcon(pending.isEmpty ? Icons.cloud_done_outlined : Icons.download_rounded),
+              Align(alignment: Alignment.centerLeft, child: SoftIcon(pending.isEmpty ? Icons.cloud_done_outlined : Icons.download_rounded)),
               const SizedBox(width: 14),
-              Expanded(
+              Grow(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -126,9 +127,9 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-                child: Row(
+                child: AdaptiveRow(
                   children: [
-                    Expanded(
+                    Grow(
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,

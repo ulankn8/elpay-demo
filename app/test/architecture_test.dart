@@ -29,7 +29,7 @@ void main() {
   /// ConnectBlock), которые список найденного и рисует. Отдельное правило
   /// ниже следит за тем, чтобы правила не утащили за собой ни Flutter,
   /// ни Riverpod — иначе такое разрешение было бы дырой.
-  const allowedFromData = {'lib/data/models.dart', 'lib/data/registry_data.dart', 'lib/data/demo_data.dart', 'lib/data/connect_rules.dart'};
+  const allowedFromData = {'lib/data/models.dart', 'lib/data/registry_data.dart', 'lib/data/demo_data.dart', 'lib/data/connect_rules.dart', 'lib/data/qr_receipt.dart'};
 
   final importLine = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''', multiLine: true);
 
@@ -147,11 +147,11 @@ void main() {
   });
 
   test('Состояние тоже не читает demo_data вместо репозитория', () {
-    // state/app_state.dart ещё берёт из Demo.* историю, уведомления и
-    // прочее, для чего репозитория сознательно не завели (это записанный
-    // долг плана). Начисления, счета и каталог там появиться не должны:
-    // у них репозитории есть.
-    final imports = importsOf(File('lib/state/bills.dart'))
+    // Долг закрыт: история, лента, афиша, билеты, семья, устройства и
+    // адреса тоже идут через репозиторий (ProfileRepository), и слой
+    // состояния не читает Demo.* ни в одном файле. Строго, без исключений.
+    final imports = importsOf(File('lib/state/app_state.dart'))
+      ..addAll(importsOf(File('lib/state/bills.dart')))
       ..addAll(importsOf(File('lib/state/accounts.dart')))
       ..addAll(importsOf(File('lib/state/catalog.dart')))
       ..addAll(importsOf(File('lib/state/connect.dart')));

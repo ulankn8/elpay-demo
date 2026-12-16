@@ -84,7 +84,7 @@ class _UnmatchedPageState extends ConsumerState<UnmatchedPage> {
 
     return PageBody(
       children: [
-        Row(
+        AdaptiveRow(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
@@ -109,7 +109,7 @@ class _UnmatchedPageState extends ConsumerState<UnmatchedPage> {
               ),
             ),
             const SizedBox(width: 16),
-            const Expanded(
+            const Grow(
               child: Note(
                 child: Text(
                   'Житель заплатил, но лицевой не нашёлся — деньги держим на транзитном счёте ЭлPay: службе они не ушли и в её кабинете не видны. Разобрать нужно за 3 рабочих дня: привязать к правильному лицевому — платёж попадёт службе в реестр — или вернуть плательщику. Житель получит push о результате.',
@@ -150,6 +150,7 @@ class _UnmatchedPageState extends ConsumerState<UnmatchedPage> {
     final due = daysLeft <= 0 ? 'срок сегодня' : (daysLeft == 1 ? 'срок завтра' : 'до ${u.deadline.day} ${monthsShort[u.deadline.month - 1]}');
     final sub = hint == null ? null : s.subscriber(hint.account);
     final closed = u.state != UnmatchedState.open;
+    final narrow = isNarrow(context);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -157,14 +158,15 @@ class _UnmatchedPageState extends ConsumerState<UnmatchedPage> {
         padding: EdgeInsets.zero,
         border: !closed && daysLeft <= 0 ? const Color(0xFFF5B3A8) : null,
         child: IntrinsicHeight(
-          child: Row(
+          child: AdaptiveRow(
+            gap: 0,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
                 width: 290,
                 padding: const EdgeInsets.all(18),
-                decoration: const BoxDecoration(
-                  border: Border(right: BorderSide(color: Brand.line2)),
+                decoration: BoxDecoration(
+                  border: narrow ? const Border(bottom: BorderSide(color: Brand.line2)) : const Border(right: BorderSide(color: Brand.line2)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +211,7 @@ class _UnmatchedPageState extends ConsumerState<UnmatchedPage> {
                   ],
                 ),
               ),
-              Expanded(
+              Grow(
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(
@@ -274,8 +276,8 @@ class _UnmatchedPageState extends ConsumerState<UnmatchedPage> {
                 Container(
                   width: 260,
                   padding: const EdgeInsets.all(18),
-                  decoration: const BoxDecoration(
-                    border: Border(left: BorderSide(color: Brand.line2)),
+                  decoration: BoxDecoration(
+                    border: narrow ? const Border(top: BorderSide(color: Brand.line2)) : const Border(left: BorderSide(color: Brand.line2)),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

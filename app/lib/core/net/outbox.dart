@@ -77,8 +77,11 @@ class Outbox {
   }
 
   /// Пытается выполнить всё, что накопилось. [send] возвращает true,
-  /// если операция прошла. Неудачные остаются в очереди, пока не исчерпают попытки.
-  Future<int> flush(Future<bool> Function(OutboxItem item) send) async {
+  /// если операция прошла, false — если не прошла (остаётся в очереди, пока
+  /// не исчерпает попытки), и null — если операция не его: её разгрузит
+  /// другой владелец, попытка не засчитывается. Раньше «не моё» считалось
+  /// неудачей, и после пяти разгрузок счетов чужая операция пропадала молча.
+  Future<int> flush(Future<bool?> Function(OutboxItem item) send) async {
     final queue = items;
     if (queue.isEmpty) return 0;
 
@@ -86,7 +89,12 @@ class Outbox {
     final left = <OutboxItem>[];
     for (final item in queue) {
       try {
-        if (await send(item)) {
+        final sent = await send(item);
+        if (sent == null) {
+          left.add(item);
+          continue;
+        }
+        if (sent) {
           done++;
           continue;
         }

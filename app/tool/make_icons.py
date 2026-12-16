@@ -6,6 +6,11 @@
 перекладина — фирменный зелёный, верхние — белые.
 
 Запуск: python3 tool/make_icons.py
+
+Кроме иконок рисует адаптивную иконку Android (передний слой и
+монохромный для тем Android 13) и знак экрана запуска для Android и iOS.
+Фон экрана запуска и адаптивной иконки — тот же BG, он задан цветом
+в res/values/colors.xml и в LaunchScreen.storyboard.
 """
 from PIL import Image, ImageDraw
 
@@ -20,6 +25,25 @@ BARS = [
     ((95, 40, 100, 38), WHITE),
     ((95, 101, 100, 38), WHITE),
 ]
+
+
+def mark(size, padding, mono=False):
+    """Только знак на прозрачном фоне: передний слой адаптивной иконки
+    и картинка экрана запуска."""
+    scale = 8
+    big = size * scale
+    img = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    inner = big * (1 - padding * 2)
+    k = inner / 240
+    off = big * padding
+    for (x, y, w, h), color in BARS:
+        d.rounded_rectangle(
+            [off + x * k, off + y * k, off + (x + w) * k, off + (y + h) * k],
+            radius=max(2, int(4 * k)),
+            fill=WHITE if mono else color,
+        )
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def render(size, rounded=False, padding=0.14):
@@ -48,6 +72,17 @@ ANDROID = {
     'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96,
     'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192,
 }
+# Адаптивная иконка: холст 108dp, система показывает круг или «сквиркл»
+# диаметром ~72dp — знак держим внутри безопасной зоны.
+ADAPTIVE = {
+    'mipmap-mdpi': 108, 'mipmap-hdpi': 162, 'mipmap-xhdpi': 216,
+    'mipmap-xxhdpi': 324, 'mipmap-xxxhdpi': 432,
+}
+# Знак экрана запуска — 120dp.
+SPLASH = {
+    'drawable-mdpi': 120, 'drawable-hdpi': 180, 'drawable-xhdpi': 240,
+    'drawable-xxhdpi': 360, 'drawable-xxxhdpi': 480,
+}
 IOS = {
     'Icon-App-20x20@1x.png': 20, 'Icon-App-20x20@2x.png': 40, 'Icon-App-20x20@3x.png': 60,
     'Icon-App-29x29@1x.png': 29, 'Icon-App-29x29@2x.png': 58, 'Icon-App-29x29@3x.png': 87,
@@ -64,6 +99,15 @@ if __name__ == '__main__':
         # у iOS иконки без прозрачности и без своих скруглений
         render(size).convert('RGB').save(
             f'ios/Runner/Assets.xcassets/AppIcon.appiconset/{name}')
+    for folder, size in ADAPTIVE.items():
+        mark(size, padding=0.26).save(f'android/app/src/main/res/{folder}/ic_launcher_foreground.png')
+        mark(size, padding=0.26, mono=True).save(f'android/app/src/main/res/{folder}/ic_launcher_monochrome.png')
+    import os
+    for folder, size in SPLASH.items():
+        os.makedirs(f'android/app/src/main/res/{folder}', exist_ok=True)
+        mark(size, padding=0.0).save(f'android/app/src/main/res/{folder}/splash_mark.png')
+    for suffix, size in (('', 96), ('@2x', 192), ('@3x', 288)):
+        mark(size, padding=0.0).save(f'ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage{suffix}.png')
     # веб
     render(192, rounded=True).save('web/icons/Icon-192.png')
     render(512, rounded=True).save('web/icons/Icon-512.png')

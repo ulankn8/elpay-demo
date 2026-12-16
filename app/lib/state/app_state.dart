@@ -8,8 +8,9 @@ import 'package:flutter_riverpod/misc.dart';
 import '../core/cache/local_store.dart';
 import '../core/failure.dart';
 import '../core/logger.dart';
-import '../data/demo_data.dart';
+import '../core/result.dart';
 import '../data/models.dart';
+import '../data/profile_repository.dart';
 import 'providers.dart';
 
 // ───────────────────────── настройки ─────────────────────────
@@ -113,72 +114,77 @@ final walletProvider = NotifierProvider<WalletNotifier, double>(WalletNotifier.n
 /// отсюда (`/receipt` зовут history_page и reports_page), поэтому без
 /// записи в хранилище начисление оставалось «оплачено», а квитанции
 /// по нему после перезапуска не было нигде.
-class HistoryNotifier extends Notifier<List<Payment>> {
-  static const _tag = 'history';
+class HistoryNotifier extends Notifier<List<Payment>> with SyncedList<Payment> {
+  @override
+  ProfileList<Payment> get list => ProfileList.history;
 
   @override
-  List<Payment> build() {
-    final saved = ref.read(localStoreProvider).readList(CacheKeys.history);
-    if (saved == null || saved.isEmpty) return _demo();
-    try {
-      return [for (final row in saved) Payment.fromJson(row)];
-    } catch (e, st) {
-      // Битую запись не роняем на пользователя: показываем демо-набор,
-      // как при первом запуске.
-      Log.e(_tag, 'битая история платежей, читаем демо-набор', e, st);
-      return _demo();
-    }
+  List<Payment> build() => start();
+
+  /// Платёж, проведённый на телефоне, сервер мог ещё не вернуть в истории:
+  /// своё не теряем, пока сервер о нём не узнает.
+  @override
+  List<Payment> merge(List<Payment> server, List<Payment> local) {
+    final known = {for (final p in server) p.id};
+    return [...server, for (final p in local) if (!known.contains(p.id)) p]..sort((a, b) => b.date.compareTo(a.date));
   }
 
-  List<Payment> _demo() => Demo.history(ref.read(clockProvider)());
-
-  void add(Iterable<Payment> items) {
-    state = [...items, ...state]..sort((a, b) => b.date.compareTo(a.date));
-    _save();
-  }
-
-  /// Записываем БЕЗ await: экраны оплаты зовут [add] синхронно, а список
-  /// уже на экране — ждать хранилище им незачем.
-  void _save() {
-    ref.read(localStoreProvider).writeJson(
-      CacheKeys.history,
-      [for (final p in state) p.toJson()],
-      now: ref.read(clockProvider)(),
-    );
-  }
+  void add(Iterable<Payment> items) => put([...items, ...state]..sort((a, b) => b.date.compareTo(a.date)));
 }
 
 final historyProvider = NotifierProvider<HistoryNotifier, List<Payment>>(HistoryNotifier.new);
 
 // ───────────────────────── семья и устройства ─────────────────────────
 
-class FamilyNotifier extends Notifier<List<FamilyMember>> {
+class FamilyNotifier extends Notifier<List<FamilyMember>> with SyncedList<FamilyMember> {
   @override
-  List<FamilyMember> build() => Demo.familyDemo;
+  ProfileList<FamilyMember> get list => ProfileList.family;
+  @override
+  String get opPrefix => 'profile.family';
 
-  void add(FamilyMember m) => state = [...state, m];
-  void remove(String id) => state = [
-        for (final m in state)
-          if (m.id != id) m,
-      ];
-  void update(FamilyMember m) => state = [for (final x in state) x.id == m.id ? m : x];
+  @override
+  List<FamilyMember> build() => start();
+
+  void add(FamilyMember m) {
+    put([...state, m]);
+    push(SaveFamilyMember(m));
+  }
+
+  void remove(String id) {
+    put([for (final m in state) if (m.id != id) m]);
+    push(RemoveFamilyMember(id));
+  }
+
+  void update(FamilyMember m) {
+    put([for (final x in state) x.id == m.id ? m : x]);
+    push(SaveFamilyMember(m));
+  }
 }
 
 final familyProvider =
     NotifierProvider<FamilyNotifier, List<FamilyMember>>(FamilyNotifier.new);
 
-class DevicesNotifier extends Notifier<List<DeviceItem>> {
+class DevicesNotifier extends Notifier<List<DeviceItem>> with SyncedList<DeviceItem> {
   @override
-  List<DeviceItem> build() => Demo.devicesDemo;
+  ProfileList<DeviceItem> get list => ProfileList.devices;
+  @override
+  String get opPrefix => 'profile.device';
 
-  void revoke(String id) => state = [
-        for (final d in state)
-          if (d.id != id) d,
-      ];
-  void revokeOthers() => state = [
-        for (final d in state)
-          if (d.current) d,
-      ];
+  @override
+  List<DeviceItem> build() => start();
+
+  void revoke(String id) {
+    put([for (final d in state) if (d.id != id) d]);
+    push(RevokeDevice(id));
+  }
+
+  void revokeOthers() {
+    final others = [for (final d in state) if (!d.current) d.id];
+    put([for (final d in state) if (d.current) d]);
+    for (final id in others) {
+      push(RevokeDevice(id));
+    }
+  }
 }
 
 final devicesProvider =
@@ -206,7 +212,7 @@ class SecurityNotifier extends Notifier<SecurityState> {
   @override
   SecurityState build() {
     final p = ref.read(prefsProvider);
-    return SecurityState(pinOn: p.pin != null, biometrics: p.biometrics, confirmBig: true);
+    return SecurityState(pinOn: p.hasPin, biometrics: p.biometrics, confirmBig: true);
   }
 
   Future<void> setPin(String? pin) async {
@@ -256,11 +262,6 @@ final notifyProvider = NotifierProvider<NotifyNotifier, NotifyState>(NotifyNotif
 
 // ───────────────────────── адреса уведомлений ─────────────────────────
 
-@immutable
-class AddressItem {
-  const AddressItem({required this.id, required this.title, required this.address});
-  final String id, title, address;
-}
 
 /// Адреса, по которым приходят уведомления об отключениях.
 ///
@@ -273,45 +274,67 @@ class AddressItem {
 /// обновляет ровно строку «Дом» ([_syncHome]). До этого новый адрес из
 /// /personal не доходил до экрана «Адреса уведомлений» вообще — [reload]
 /// не звал никто, а звать его оттуда нельзя: он стирает добавленное.
-class AddressesNotifier extends Notifier<List<AddressItem>> {
+class AddressesNotifier extends Notifier<List<AddressItem>> with SyncedList<AddressItem> {
+  @override
+  ProfileList<AddressItem> get list => ProfileList.addresses;
+  @override
+  String get opPrefix => 'profile.address';
+
   @override
   List<AddressItem> build() {
     ref.listen(sessionProvider, (_, _) => _syncHome());
-    return _fromSession();
+    final first = start();
+    return first.isEmpty ? _fromSession() : _withHome(first);
   }
 
-  /// Подтянуть из профиля ТОЛЬКО адрес «Дом»: остальные строки
-  /// пользовательские, профиль про них ничего не знает.
+  @override
+  List<AddressItem> merge(List<AddressItem> server, List<AddressItem> local) => _withHome(server);
+
+  /// Адрес «Дом» берётся из профиля: остальные строки пользовательские,
+  /// профиль про них ничего не знает.
+  List<AddressItem> _withHome(List<AddressItem> items) {
+    final home = _home();
+    if (home == null) return items;
+    return [for (final a in items) a.id == home.id ? home : a];
+  }
+
+  AddressItem? _home() {
+    final session = ref.read(sessionProvider);
+    if (session == null || session.address.isEmpty) return null;
+    return AddressItem(id: 'a1', title: 'Дом', address: '${session.city}, ${session.address}');
+  }
+
   void _syncHome() {
-    final home = _fromSession().first;
-    state = [
-      for (final a in state) a.id == home.id ? home : a,
-    ];
+    final home = _home();
+    if (home == null || !state.any((a) => a.id == home.id)) return;
+    update(home);
   }
 
   List<AddressItem> _fromSession() {
-    final session = ref.read(sessionProvider);
+    final home = _home();
     return [
-      AddressItem(
-        id: 'a1',
-        title: 'Дом',
-        address: session != null && session.address.isNotEmpty
-            ? '${session.city}, ${session.address}'
-            : 'Ош, ул. Курманжан Датка, 212',
-      ),
+      home ?? const AddressItem(id: 'a1', title: 'Дом', address: 'Ош, ул. Курманжан Датка, 212'),
       const AddressItem(id: 'a2', title: 'Родители', address: 'Ош, ул. Масалиева, 44'),
     ];
   }
 
-  /// Пересобрать список из профиля — по явной просьбе экрана.
-  void reload() => state = _fromSession();
+  /// Перечитать с сервера — по явной просьбе экрана.
+  void reload() => refresh();
 
-  void add(AddressItem a) => state = [...state, a];
-  void update(AddressItem a) => state = [for (final x in state) x.id == a.id ? a : x];
-  void remove(String id) => state = [
-        for (final a in state)
-          if (a.id != id) a,
-      ];
+  void add(AddressItem a) {
+    put([...state, a]);
+    push(SaveAddress(a));
+  }
+
+  void update(AddressItem a) {
+    put([for (final x in state) x.id == a.id ? a : x]);
+    push(SaveAddress(a));
+  }
+
+  void remove(String id) {
+    put([for (final a in state) if (a.id != id) a]);
+    push(RemoveAddress(id));
+  }
 }
 
 final addressesProvider =
@@ -319,14 +342,37 @@ final addressesProvider =
 
 // ───────────────────────── уведомления в ленте ─────────────────────────
 
-class NoticesNotifier extends Notifier<List<NoticeItem>> {
+class NoticesNotifier extends Notifier<List<NoticeItem>> with SyncedList<NoticeItem> {
   @override
-  List<NoticeItem> build() => Demo.notices(ref.read(clockProvider)());
+  ProfileList<NoticeItem> get list => ProfileList.notices;
+  @override
+  String get opPrefix => 'profile.notices';
 
-  void readAll() => state = [for (final n in state) n.copyWith(read: true)];
-  void read(String id) =>
-      state = [for (final n in state) n.id == id ? n.copyWith(read: true) : n];
-  void add(NoticeItem n) => state = [n, ...state];
+  @override
+  List<NoticeItem> build() => start();
+
+  /// Прочитанное на телефоне остаётся прочитанным, даже если сервер
+  /// ещё не получил отметку.
+  @override
+  List<NoticeItem> merge(List<NoticeItem> server, List<NoticeItem> local) {
+    final read = {for (final n in local) if (n.read) n.id};
+    return [for (final n in server) read.contains(n.id) ? n.copyWith(read: true) : n];
+  }
+
+  void readAll() {
+    final ids = [for (final n in state) if (!n.read) n.id];
+    if (ids.isEmpty) return;
+    put([for (final n in state) n.copyWith(read: true)]);
+    push(MarkNoticesRead(ids));
+  }
+
+  void read(String id) {
+    if (!state.any((n) => n.id == id && !n.read)) return;
+    put([for (final n in state) n.id == id ? n.copyWith(read: true) : n]);
+    push(MarkNoticesRead([id]));
+  }
+
+  void add(NoticeItem n) => put([n, ...state]);
 }
 
 final noticesProvider =
@@ -342,47 +388,45 @@ final unreadNoticesProvider = Provider<int>((ref) {
 
 // ───────────────────────── маркет и билеты ─────────────────────────
 
-final eventsProvider =
-    Provider<List<EventItem>>((ref) => Demo.events(ref.watch(clockProvider)()));
+class EventsNotifier extends Notifier<List<EventItem>> with SyncedList<EventItem> {
+  @override
+  ProfileList<EventItem> get list => ProfileList.events;
+
+  @override
+  List<EventItem> build() => start();
+}
+
+final eventsProvider = NotifierProvider<EventsNotifier, List<EventItem>>(EventsNotifier.new);
 
 /// Ключ кэша билетов. В [CacheKeys] его нет: core правит другая лана,
 /// и тащить общий файл за одной строкой дороже, чем держать ключ рядом
 /// с владельцем (так же сделано в DefaultCatalogRepository).
 /// Купленные билеты. Как и история, живут в хранилище: иначе билет,
 /// за который заплатили, исчезал при следующем запуске.
-class TicketsNotifier extends Notifier<List<TicketItem>> {
-  static const _tag = 'tickets';
+class TicketsNotifier extends Notifier<List<TicketItem>> with SyncedList<TicketItem> {
+  @override
+  ProfileList<TicketItem> get list => ProfileList.tickets;
+  @override
+  String get opPrefix => 'profile.ticket';
 
   @override
-  List<TicketItem> build() {
-    final saved = ref.read(localStoreProvider).readList(CacheKeys.tickets);
-    if (saved == null) return const [];
-    try {
-      return [for (final row in saved) TicketItem.fromJson(row)];
-    } catch (e, st) {
-      Log.e(_tag, 'битый список билетов, начинаем с пустого', e, st);
-      return const [];
-    }
+  List<TicketItem> build() => start();
+
+  /// Билет, купленный на телефоне, сервер может ещё не вернуть: не теряем.
+  @override
+  List<TicketItem> merge(List<TicketItem> server, List<TicketItem> local) {
+    final known = {for (final t in server) t.id};
+    return [for (final t in local) if (!known.contains(t.id)) t, ...server];
   }
 
-  void add(TicketItem t) => _save([t, ...state]);
-  void markUsed(String id) =>
-      _save([for (final t in state) t.id == id ? t.copyWith(used: true) : t]);
-  void remove(String id) => _save([
-        for (final t in state)
-          if (t.id != id) t,
-      ]);
+  void add(TicketItem t) => put([t, ...state]);
+  void markUsed(String id) => put([for (final t in state) t.id == id ? t.copyWith(used: true) : t]);
 
-  void _save(List<TicketItem> value) {
-    state = value;
-    ref.read(localStoreProvider).writeJson(
-      CacheKeys.tickets,
-      [for (final t in value) t.toJson()],
-      now: ref.read(clockProvider)(),
-    );
+  void remove(String id) {
+    put([for (final t in state) if (t.id != id) t]);
+    push(ReturnTicket(id));
   }
 }
-
 
 final ticketsProvider =
     NotifierProvider<TicketsNotifier, List<TicketItem>>(TicketsNotifier.new);
@@ -451,7 +495,13 @@ Future<bool> handleAuthFailure(Ref ref, AppFailure? failure) async {
   return true;
 }
 
+/// Выход для экранов: [signOutEverywhere] принимает `Ref`, а у экрана
+/// `WidgetRef` — разные типы, поэтому экран зовёт выход через этот провайдер.
+final signOutEverywhereProvider = Provider<Future<void> Function()>((ref) => () => signOutEverywhere(ref));
+
 Future<void> signOutEverywhere(Ref ref) async {
+  // Первым — пока сессия жива: сервер должен перестать слать сюда push.
+  await ref.read(pushRegistrarProvider).unregister();
   final prefs = ref.read(prefsProvider);
   await prefs.setSession(null);
   await prefs.setPin(null);
@@ -469,4 +519,51 @@ Future<void> signOutEverywhere(Ref ref) async {
     ref.invalidate(provider);
   }
   Log.i('auth', 'выход: сессия, кэш и очередь очищены');
+}
+
+// ───────────────────────── общий ход списков профиля ─────────────────────────
+
+/// Список профиля: сразу то, что сохранено на телефоне, следом — источник.
+///
+/// Правка видна мгновенно и сохраняется в кэш, а на сервер уходит через
+/// репозиторий (без сети — в очередь). Пока в очереди лежат правки этого
+/// списка, ответ сервера его не перетирает: иначе удалённый офлайн адрес
+/// возвращался бы на экран при первом же обновлении.
+mixin SyncedList<T> on Notifier<List<T>> {
+  ProfileList<T> get list;
+
+  /// Префикс операций этого списка в очереди; null — список только читается.
+  String? get opPrefix => null;
+
+  ProfileRepository get _repo => ref.read(profileRepoProvider);
+
+  /// Как совместить ответ сервера с тем, что на экране.
+  List<T> merge(List<T> server, List<T> local) => server;
+
+  List<T> start() {
+    Future.microtask(refresh);
+    return _repo.cached(list) ?? const [];
+  }
+
+  Future<void> refresh() async {
+    final r = await _repo.fetch(list);
+    if (!ref.mounted) return;
+    final prefix = opPrefix;
+    if (prefix != null && ref.read(outboxProvider).items.any((i) => i.kind.startsWith(prefix))) return;
+    if (r case Ok(:final value)) put(merge(value, state));
+  }
+
+  void put(List<T> value) {
+    state = value;
+    _repo.keep(list, value);
+  }
+
+  void push(ProfileOp op) {
+    _repo.send(op).then((r) {
+      if (r case Fail(:final failure)) {
+        Log.w('profile', '${op.kind} не прошло: ${failure.message} — перечитываем');
+        if (ref.mounted) refresh();
+      }
+    });
+  }
 }

@@ -52,6 +52,9 @@ class ApiClient {
   }) async =>
       _asMap(await _send('POST', path, body: body, extra: headers));
 
+  /// Сохранение сущности по её id: повтор того же PUT безопасен сам по себе.
+  Future<Map<String, dynamic>> putJson(String path, {Object? body}) async => _asMap(await _send('PUT', path, body: body));
+
   Future<Map<String, dynamic>> deleteJson(
     String path, {
     Map<String, String>? headers,

@@ -351,9 +351,10 @@ class _TopState extends ConsumerState<_Top> {
     final crumbs = inAdmin
         ? 'Пилот · Ош · ${store.now().day} ${monthsGen[store.now().month - 1]}'
         : '${store.demoOrg.name} · ${monthsNom[p.month - 1]} ${p.year}';
+    final narrow = isNarrow(context);
     return Container(
       height: 68,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 24),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: Brand.line)),
@@ -394,7 +395,15 @@ class _TopState extends ConsumerState<_Top> {
                 },
               ),
             ),
-          if (!inAdmin) ...[
+          // На телефоне вместо поля — кнопка: поиск живёт в реестре абонентов.
+          if (!inAdmin && narrow)
+            IconButton(tooltip: 'Найти абонента', onPressed: () => context.go('/svc/subscribers'), icon: const Icon(Icons.search_rounded)),
+          if (!inAdmin && narrow)
+            Tooltip(
+              message: '${periodTitle(p.year, p.month)} · оплата до ${p.due.day} ${monthsShort[p.due.month - 1]}',
+              child: Chip2('${monthsShort[p.month - 1]} ${p.year}', tone: Tone.ok),
+            ),
+          if (!inAdmin && !narrow) ...[
             const SizedBox(width: 12),
             Container(
               height: 40,
@@ -430,7 +439,7 @@ class PageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
+    padding: isNarrow(context) ? const EdgeInsets.fromLTRB(12, 14, 12, 32) : const EdgeInsets.fromLTRB(28, 24, 28, 40),
     child: Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
