@@ -32,6 +32,7 @@ export 'catalog.dart';
 export 'connect.dart';
 export 'lock.dart';
 export 'push.dart';
+export 'update.dart';
 export 'sync.dart';
 
 // ───────────────────────── окружение ─────────────────────────

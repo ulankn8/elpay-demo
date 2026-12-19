@@ -9,6 +9,7 @@ import 'core/app_theme.dart';
 import 'core/l10n/s.dart';
 import 'data/models.dart';
 import 'features/auth/lock_screen.dart';
+import 'features/update/update_gate.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/otp_page.dart';
 import 'features/auth/setup_page.dart';
@@ -249,7 +250,9 @@ class ElPayApp extends ConsumerWidget {
       ],
       routerConfig: router,
       // Замок кода-пароля — над навигатором: его не обходит ни ссылка, ни «назад».
-      builder: (context, child) => LockGate(child: child ?? const SizedBox.shrink()),
+      // Снаружи замка — обновление: версию, которую сервер уже не понимает,
+      // кодом-паролем не открыть.
+      builder: (context, child) => UpdateGate(child: LockGate(child: child ?? const SizedBox.shrink())),
     );
   }
 }

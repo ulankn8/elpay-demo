@@ -48,6 +48,9 @@ dependencies:
   mobile_scanner: ^7.5.1
   local_auth: ^3.0.4
   crypto: ^3.0.8
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:

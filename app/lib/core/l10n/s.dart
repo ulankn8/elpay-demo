@@ -485,6 +485,16 @@ abstract class S {
   String get qrUnknownProvider;
   String get qrBadAccount;
   String get qrTorch;
+
+  // Обновления приложения
+  String get updateForceTitle;
+  String get updateForceLead;
+  String get updateNow;
+  String get updateLater;
+  String updateSoftTitle(String v);
+  String whatsNewTitle(String v);
+  String get whatsNewOk;
+  String get updateNoStore;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
@@ -991,6 +1001,16 @@ class SRu implements S {
   @override String get qrUnknownProvider => 'Квитанция службы, которой пока нет в ЭлPay';
   @override String get qrBadAccount => 'Лицевой счёт в QR не подходит службе — проверьте квитанцию';
   @override String get qrTorch => 'Фонарик';
+
+  // Обновления приложения
+  @override String get updateForceTitle => 'Обновите ЭлPay';
+  @override String get updateForceLead => 'Эта версия больше не поддерживается: платежи в ней могут не пройти. Обновление займёт минуту, счета и история сохранятся.';
+  @override String get updateNow => 'Обновить';
+  @override String get updateLater => 'Позже';
+  @override String updateSoftTitle(String v) => 'Доступна версия $v';
+  @override String whatsNewTitle(String v) => 'Что нового в версии $v';
+  @override String get whatsNewOk => 'Понятно';
+  @override String get updateNoStore => 'Откройте Google Play или App Store и обновите ЭлPay';
 }
 
 class SKy implements S {
@@ -1486,6 +1506,16 @@ class SKy implements S {
   @override String get qrUnknownProvider => 'ЭлPayде азырынча жок кызматтын квитанциясы';
   @override String get qrBadAccount => 'QRдагы эсеп кызматка туура келбейт — квитанцияны текшериңиз';
   @override String get qrTorch => 'Чырак';
+
+  // Обновления приложения
+  @override String get updateForceTitle => 'ЭлPayди жаңыртыңыз';
+  @override String get updateForceLead => 'Бул версия мындан ары колдоого алынбайт: андагы төлөмдөр өтпөй калышы мүмкүн. Жаңыртуу бир мүнөт алат, эсептер жана тарых сакталат.';
+  @override String get updateNow => 'Жаңыртуу';
+  @override String get updateLater => 'Кийинчерээк';
+  @override String updateSoftTitle(String v) => '$v версиясы чыкты';
+  @override String whatsNewTitle(String v) => '$v версиясында эмне жаңы';
+  @override String get whatsNewOk => 'Түшүнүктүү';
+  @override String get updateNoStore => 'Google Play же App Store ачып, ЭлPayди жаңыртыңыз';
 }
 
 String plural3(int n, String one, String few, String many) {

@@ -7,3 +7,6 @@ void downloadBytes(String name, List<int> bytes, String mime) {}
 
 /// Подписка на перетаскивание файлов на страницу. Возвращает отписку.
 void Function() listenFileDrops(void Function(PickedFile file) onFile, {void Function(bool over)? onOver}) => () {};
+
+/// Перезагрузить страницу — в тестах нечего перезагружать.
+void reloadPage() {}

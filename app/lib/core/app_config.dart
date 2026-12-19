@@ -11,6 +11,7 @@ class AppConfig {
     required this.realAuthEnabled,
     required this.requestTimeout,
     required this.verboseLogs,
+    this.updateManifestUrl = _updateUrl,
   });
 
   final String apiBaseUrl;
@@ -26,6 +27,13 @@ class AppConfig {
 
   final Duration requestTimeout;
   final bool verboseLogs;
+
+  /// Файл с последней и обязательной версией приложения. До бэкенда —
+  /// на сайте проекта; потом — адрес сервера или Remote Config.
+  final String updateManifestUrl;
+
+  static const _updateUrl = String.fromEnvironment('UPDATE_MANIFEST_URL',
+      defaultValue: 'https://ulankn8.github.io/elpay-demo/app-version.json');
 
   static const _url = String.fromEnvironment('API_BASE_URL',
       defaultValue: 'https://api.elpay.kg/v1');

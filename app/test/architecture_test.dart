@@ -29,7 +29,7 @@ void main() {
   /// ConnectBlock), которые список найденного и рисует. Отдельное правило
   /// ниже следит за тем, чтобы правила не утащили за собой ни Flutter,
   /// ни Riverpod — иначе такое разрешение было бы дырой.
-  const allowedFromData = {'lib/data/models.dart', 'lib/data/registry_data.dart', 'lib/data/demo_data.dart', 'lib/data/connect_rules.dart', 'lib/data/qr_receipt.dart'};
+  const allowedFromData = {'lib/data/models.dart', 'lib/data/registry_data.dart', 'lib/data/demo_data.dart', 'lib/data/connect_rules.dart', 'lib/data/qr_receipt.dart', 'lib/data/app_update.dart'};
 
   final importLine = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''', multiLine: true);
 

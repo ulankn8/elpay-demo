@@ -74,6 +74,7 @@ class AdminShell extends ConsumerWidget {
             child: Column(
               children: [
                 _Top(location: location, wide: wide),
+                if (ref.watch(newBuildProvider)) const _NewBuildBar(),
                 Expanded(child: child),
               ],
             ),
@@ -445,6 +446,33 @@ class PageBody extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      ),
+    ),
+  );
+}
+
+/// «Вышла новая версия кабинета»: страница открыта со старой сборкой.
+class _NewBuildBar extends ConsumerWidget {
+  const _NewBuildBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Material(
+    color: const Color(0xFFEAF2FE),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+      child: Row(
+        children: [
+          const Icon(Icons.system_update_alt_rounded, size: 18, color: Color(0xFF1F4E9C)),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Вышла новая версия кабинета. Обновите страницу — несохранённого здесь нет, всё уже записано.',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1F4E9C)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          FilledButton(onPressed: () => ref.read(fileGatewayProvider).reload(), child: const Text('Обновить страницу')),
+        ],
       ),
     ),
   );

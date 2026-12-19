@@ -75,3 +75,6 @@ void Function() listenFileDrops(void Function(PickedFile file) onFile, {void Fun
     web.window.removeEventListener('drop', drop);
   };
 }
+
+/// Перезагрузить страницу: браузер возьмёт новую сборку кабинета.
+void reloadPage() => web.window.location.reload();
