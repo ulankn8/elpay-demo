@@ -1,0 +1,24 @@
+# Сервер приложения. Наружу его выпускает Caddy этого сервера, см. deploy/Caddyfile.
+name: eltolom-app
+
+services:
+  web:
+    image: eltolom-app
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    env_file: .env
+    environment: {APP_DATA: /data, APP_SITE: /site}
+    ports: ["127.0.0.1:18100:18100"]
+    volumes: ["data:/data", "../site:/site:ro"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:18100/health', timeout=3)"]
+      interval: 10s
+      retries: 6
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+volumes: {data: {}}

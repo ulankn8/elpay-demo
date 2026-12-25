@@ -1,0 +1,15 @@
+# Блок для Caddy сервера, на котором стоит приложение.
+app.eltolom.kg {
+	encode gzip zstd
+	header Strict-Transport-Security "max-age=31536000"
+	# Без HTTP/3: через UDP первое открытие с нашего компьютера заняло 34 с вместо 3.
+	# clear, а не просто удалить: браузеры помнят старый ответ месяц.
+	header Alt-Svc clear
+	request_body {
+		max_size 64KB
+	}
+	reverse_proxy 127.0.0.1:18100 {
+		# Пока сервер обновляется, запрос ждёт его, а не получает 502.
+		lb_try_duration 30s
+	}
+}
