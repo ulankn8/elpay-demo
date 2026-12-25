@@ -11,9 +11,11 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/result.dart';
 import '../data/admin_store.dart';
 import '../data/models.dart';
 import '../platform/file_io.dart' as io;
+import 'server_state.dart';
 
 /// Подменяется в main и в тестах.
 final adminStoreProvider = Provider<AdminStore>((ref) => throw UnimplementedError('adminStoreProvider не задан'));
@@ -56,17 +58,32 @@ class AdminActions {
     ref.read(revisionProvider.notifier).bump();
     return r;
   }
+
+  /// Войти в кабинет и тем же кодом — на сервер, если он есть. Ответа
+  /// сервера не ждём: его сбой не должен мешать работать в кабинете.
+  Future<Result<Staff>> signIn(String email, String code) async {
+    final r = await run((s) => s.signIn(email, code));
+    if (r.valueOrNull case final me?) ref.read(serverSessionProvider).signIn(me.email, code.trim());
+    return r;
+  }
+
+  Future<void> signOut() async {
+    ref.read(serverSessionProvider).signOut();
+    await run((s) => s.signOut());
+  }
 }
 
 final actionsProvider = Provider<AdminActions>(AdminActions.new);
 
-/// Работа с файлами — подменяется в виджет-тестах.
+/// Работа с файлами и страницами браузера — подменяется в виджет-тестах.
 class FileGateway {
   const FileGateway();
   Future<io.PickedFile?> pick({String accept = ''}) => io.pickFile(accept: accept);
   void download(String name, List<int> bytes, String mime) => io.downloadBytes(name, bytes, mime);
   void Function() listenDrops(void Function(io.PickedFile) onFile, {void Function(bool)? onOver}) => io.listenFileDrops(onFile, onOver: onOver);
   void reload() => io.reloadPage();
+  void openHere(String url) => io.openHere(url);
+  void openTab(String url) => io.openTab(url);
 }
 
 final fileGatewayProvider = Provider<FileGateway>((ref) => const FileGateway());

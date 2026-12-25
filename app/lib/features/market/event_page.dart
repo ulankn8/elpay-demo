@@ -72,6 +72,9 @@ class _EventPageState extends ConsumerState<EventPage> {
     final s = S.of(context);
     final e = widget.event;
     final method = methodById(ref, ref.watch(payMethodProvider));
+    // Билеты продаёт театр или стадион, а не служба из каталога: платить
+    // через банк пока некому, и честнее сказать это сразу.
+    final off = ref.watch(bankPayProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(s.buyTicket)),
@@ -120,18 +123,23 @@ class _EventPageState extends ConsumerState<EventPage> {
                       ],
                     ),
                   ),
-                  SectionTitle(s.payMethod),
-                  MethodTile(
-                    item: method,
-                    selected: false,
-                    showRadio: false,
-                    onTap: () async {
-                      await openMethodPicker(context, ref);
-                      if (mounted) setState(() {});
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Tip(s.paymentsStub, icon: Icons.construction_rounded, tone: ChipTone.warn),
+                  if (off) ...[
+                    const SizedBox(height: 16),
+                    Tip(s.payTicketsOff, tone: ChipTone.warn),
+                  ] else ...[
+                    SectionTitle(s.payMethod),
+                    MethodTile(
+                      item: method,
+                      selected: false,
+                      showRadio: false,
+                      onTap: () async {
+                        await openMethodPicker(context, ref);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Tip(s.paymentsStub, icon: Icons.construction_rounded, tone: ChipTone.warn),
+                  ],
                 ],
               ),
             ),
@@ -153,7 +161,7 @@ class _EventPageState extends ConsumerState<EventPage> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: _busy ? null : _buy,
+                    onPressed: _busy || off ? null : _buy,
                     child: _busy
                         ? const SizedBox(
                             width: 22,

@@ -90,8 +90,10 @@ class BillDetailsPage extends ConsumerWidget {
                   const SizedBox(height: 10),
                   Text(s.requisitesHint,
                       style: context.t.labelSmall?.copyWith(color: c.muted, height: 1.45)),
-                  const SizedBox(height: 16),
-                  _AutopayRow(bill: b),
+                  if (!ref.watch(bankPayProvider)) ...[
+                    const SizedBox(height: 16),
+                    _AutopayRow(bill: b),
+                  ],
                 ],
               ),
             ),

@@ -68,7 +68,7 @@ class ApiClient {
     Object? body,
     Map<String, String>? extra,
   }) async {
-    final uri = Uri.parse('${_config.apiBaseUrl}$path').replace(queryParameters: query);
+    final uri = _resolve(path).replace(queryParameters: query);
     final token = await tokenProvider?.call();
     final headers = <String, String>{
       'accept': 'application/json',
@@ -112,6 +112,14 @@ class ApiClient {
     }
     Log.w('api', '$method $uri не удалось: ${last?.message}');
     throw last ?? const AppFailure.network();
+  }
+
+  /// Полный адрес запроса. Относительный API_BASE_URL («/api») считается от
+  /// адреса страницы: веб-сборка лежит на том же сервере, и имя сервера
+  /// в неё вшивать незачем. На телефоне страницы нет — там адрес полный.
+  Uri _resolve(String path) {
+    final uri = Uri.parse('${_config.apiBaseUrl}$path');
+    return uri.hasScheme ? uri : Uri.base.resolveUri(uri);
   }
 
   dynamic _decode(http.Response response) {

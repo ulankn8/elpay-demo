@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/glow.dart';
 import '../../core/l10n/s.dart';
 import '../../core/service_cat.dart';
+import '../../core/tokens.dart';
 import '../../data/models.dart';
 
 /// Минимальная доля в полоске разбивки: иначе тонкий сегмент исчезает
@@ -18,6 +20,14 @@ const _minShare = 12;
 int _share(double amount, double total) => total <= 0
     ? _minShare
     : (amount / total * 1000).round().clamp(_minShare, 1000);
+
+/// Свечение карточки: зелёное справа сверху, синее слева снизу.
+const _glow = [
+  GlowSpot(Color(0x8C1FB886),
+      size: 200, anchor: Alignment.topRight, shift: Offset(-40, 20), drift: Offset(-70, 50), grow: 1.15),
+  GlowSpot(Color(0x6B3F7BE0),
+      size: 160, anchor: Alignment.bottomLeft, shift: Offset(30, -10), drift: Offset(80, -30), grow: .9),
+];
 
 /// Карточка объекта: сумма к оплате, срок и разбивка по услугам.
 class ObjectCard extends StatelessWidget {
@@ -43,26 +53,42 @@ class ObjectCard extends StatelessWidget {
         ? null
         : due.map((b) => b.due).reduce((a, b) => a.isBefore(b) ? a : b);
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: object.id == 'o1'
-              ? const [Color(0xFF0E3A2C), Color(0xFF12303A), Color(0xFF172A32)]
-              : const [Color(0xFF14303C), Color(0xFF1B2A36), Color(0xFF202C33)],
+          colors: switch ((dark, object.icon)) {
+            (true, _) => const [Color(0xFF0E171C), Color(0xFF132229)],
+            (_, 'users') => const [Color(0xFF1A2230), Color(0xFF232E42), Color(0xFF2B3950)],
+            _ => const [Brand.ink, Brand.ink],
+          },
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0E3A2C).withValues(alpha: .28),
+            color: Colors.black.withValues(alpha: dark ? .5 : .14),
             blurRadius: 28,
             offset: const Offset(0, 12),
           ),
         ],
       ),
-      child: Column(
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          const Positioned.fill(child: Glow(spots: _glow)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: _content(s, due, sum, paidCount, deadline),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(S s, List<Bill> due, double sum, int paidCount, DateTime? deadline) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -90,11 +116,12 @@ class ObjectCard extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
+              // Ярче соседних подписей: ровно под этой — зелёное пятно.
               Text(s.billsCount(bills.length),
                   style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: .62))),
+                      color: Colors.white.withValues(alpha: .92))),
             ],
           ),
           const SizedBox(height: 14),
@@ -150,7 +177,7 @@ class ObjectCard extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: .7))),
+                          color: Colors.white.withValues(alpha: .85))),
                 ],
               ),
             ),
@@ -181,9 +208,7 @@ class ObjectCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
+      );
 }
 
 /// Полоска и легенда: на что уходят деньги по этому объекту.

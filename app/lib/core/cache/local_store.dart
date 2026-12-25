@@ -224,6 +224,9 @@ class CacheKeys {
   static const notices = 'notices';
   static const outbox = 'outbox';
 
+  /// Начатые платежи, исход которых ещё не известен ([PendingPay]).
+  static const pendingPays = 'pendingPays';
+
   /// Каталог платежей: категории, поставщики, способы оплаты, маски счетов.
   static const catalog = 'catalog';
 

@@ -78,3 +78,9 @@ void Function() listenFileDrops(void Function(PickedFile file) onFile, {void Fun
 
 /// Перезагрузить страницу: браузер возьмёт новую сборку кабинета.
 void reloadPage() => web.window.location.reload();
+
+/// Уйти по адресу в этой же вкладке: сайт ElTolom вернёт человека сюда же.
+void openHere(String url) => web.window.location.assign(url);
+
+/// Новая вкладка. noopener — чужая страница не получает доступ к кабинету.
+void openTab(String url) => web.window.open(url, '_blank', 'noopener');

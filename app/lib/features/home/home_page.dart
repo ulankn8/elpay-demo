@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -207,10 +209,13 @@ class _ObjectCarouselState extends State<_ObjectCarousel> {
   @override
   Widget build(BuildContext context) {
     final objects = widget.state.objects;
+    // Карточка растёт вместе со шрифтом телефона: в прежней высоте крупный
+    // шрифт сдвигал кнопку «Оплатить» за нижний край.
+    final font = math.max(1.0, MediaQuery.textScalerOf(context).scale(16) / 16);
     return Column(
       children: [
         SizedBox(
-          height: 322,
+          height: 322 + 110 * (font - 1),
           child: PageView.builder(
             controller: _controller,
             itemCount: objects.length,

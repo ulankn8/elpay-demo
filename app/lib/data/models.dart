@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/billing_period.dart';
+import '../core/ids.dart';
 
 enum AuthMethod { phone, email, telegram }
 
@@ -233,14 +234,241 @@ class Bill {
   int daysLeft(DateTime now) => due.difference(DateTime(now.year, now.month, now.day)).inDays;
 }
 
-enum PayStatus { success, declined, offline }
+/// [pending] — платёж создан, деньги ещё не пришли: ждём банк.
+enum PayStatus { success, declined, offline, pending }
 
 @immutable
 class PayResult {
-  const PayResult(this.status, {this.reason, this.receiptNo});
+  const PayResult(this.status, {this.reason, this.receiptNo, this.order});
+
+  /// Ответ сервера о платеже — одним правилом для создания и для опроса.
+  PayResult.of(PayOrder order)
+      : this(
+          switch (order.status) {
+            OrderStatus.paid => PayStatus.success,
+            OrderStatus.expired || OrderStatus.failed || OrderStatus.refunded => PayStatus.declined,
+            // «Деньги пришли, но служба проверит» — ещё не оплата.
+            OrderStatus.creating || OrderStatus.waiting || OrderStatus.check => PayStatus.pending,
+          },
+          receiptNo: order.status == OrderStatus.paid ? order.receiptNo : null,
+          order: order,
+        );
+
   final PayStatus status;
   final String? reason, receiptNo;
+
+  /// Платёж на сервере: чем и до какого времени платить. У заглушки его нет.
+  final PayOrder? order;
+
   bool get ok => status == PayStatus.success;
+}
+
+/// Кому и за что платим. Один платёж — одна служба и один лицевой счёт.
+@immutable
+class PayRecipient {
+  const PayRecipient({required this.providerId, required this.account, this.title = '', this.period = ''});
+
+  /// Служба из каталога: [ProviderItem.id].
+  final String providerId;
+  final String account;
+
+  /// За что: «Холодная вода», «сентябрь 2026». Служба видит это у себя.
+  final String title, period;
+
+  Map<String, dynamic> toJson() => {'providerId': providerId, 'account': account, 'title': title, 'period': period};
+
+  static PayRecipient fromJson(Map<String, dynamic> j) => PayRecipient(
+        providerId: j['providerId'] as String? ?? '',
+        account: j['account'] as String? ?? '',
+        title: j['title'] as String? ?? '',
+        period: j['period'] as String? ?? '',
+      );
+}
+
+/// Что с платежом на сервере. Имена — как в ответе.
+enum OrderStatus { creating, waiting, paid, check, expired, failed, refunded }
+
+/// Банк, приложение которого откроет оплату по ссылке.
+@immutable
+class BankLink {
+  const BankLink({required this.id, required this.title, required this.url});
+  final String id, title, url;
+
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'url': url};
+
+  static BankLink fromJson(Map<String, dynamic> j) => BankLink(
+        id: j['id'] as String? ?? '',
+        title: j['title'] as String? ?? '',
+        url: j['url'] as String? ?? '',
+      );
+}
+
+/// Платёж на сервере: ответ `POST /payments` и `GET /payments/{ключ}`.
+@immutable
+class PayOrder {
+  const PayOrder({
+    required this.id,
+    required this.status,
+    required this.providerId,
+    required this.account,
+    required this.title,
+    required this.amount,
+    required this.receiptNo,
+    this.test = false,
+    this.checkoutUrl = '',
+    this.qrData,
+    this.banks = const [],
+    this.createdAt,
+    this.expiresAt,
+    this.paidAt,
+  });
+
+  /// [title] здесь — название службы, а не услуги.
+  final String id, providerId, account, title, receiptNo, checkoutUrl;
+  final OrderStatus status;
+  final double amount;
+
+  /// Тестовый платёж: деньги не списываются, и человек должен это видеть.
+  final bool test;
+
+  /// null — банк не дал своего QR, тогда его рисуют из [checkoutUrl].
+  final String? qrData;
+  final List<BankLink> banks;
+
+  /// Время с сервера — UTC; на экран выводить через `toLocal()`.
+  final DateTime? createdAt, expiresAt, paidAt;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'status': status.name,
+        'providerId': providerId,
+        'account': account,
+        'title': title,
+        'amount': amount,
+        'receiptNo': receiptNo,
+        'test': test,
+        'checkoutUrl': checkoutUrl,
+        'qrData': qrData,
+        'banks': [for (final b in banks) b.toJson()],
+        'createdAt': createdAt?.toIso8601String(),
+        'expiresAt': expiresAt?.toIso8601String(),
+        'paidAt': paidAt?.toIso8601String(),
+      };
+
+  static PayOrder fromJson(Map<String, dynamic> j) => PayOrder(
+        id: j['id'] as String,
+        // Незнакомое состояние — не повод объявлять платёж неудачным:
+        // ждём дальше, сервер ответит понятным.
+        status: OrderStatus.values.firstWhere((s) => s.name == j['status'], orElse: () => OrderStatus.waiting),
+        providerId: j['providerId'] as String? ?? '',
+        account: j['account'] as String? ?? '',
+        title: j['title'] as String? ?? '',
+        amount: (j['amount'] as num?)?.toDouble() ?? 0,
+        receiptNo: j['receiptNo'] as String? ?? '',
+        test: j['test'] as bool? ?? false,
+        checkoutUrl: j['checkoutUrl'] as String? ?? '',
+        qrData: j['qrData'] as String?,
+        banks: [
+          for (final b in (j['banks'] as List? ?? const []))
+            if (b is Map) BankLink.fromJson(b.cast<String, dynamic>()),
+        ],
+        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? ''),
+        expiresAt: DateTime.tryParse(j['expiresAt'] as String? ?? ''),
+        paidAt: DateTime.tryParse(j['paidAt'] as String? ?? ''),
+      );
+}
+
+/// Начатый платёж, исход которого ещё не известен.
+///
+/// Лежит в хранилище телефона: человек уходит в приложение банка, и наше
+/// за это время могут закрыть. По записи платёж доводится до конца, а кнопка
+/// «Оплатить» того же счёта открывает его, а не заводит второй.
+@immutable
+class PendingPay {
+  const PendingPay({
+    required this.key,
+    required this.to,
+    required this.record,
+    required this.startedAt,
+    this.billId = '',
+    this.order,
+  });
+
+  /// Ключ попытки: по нему сервер отвечает, чем она кончилась.
+  final IdempotencyKey key;
+  final PayRecipient to;
+
+  /// Будущая строка истории: что оплачивали и на какую сумму.
+  final Payment record;
+
+  /// Когда платёж начался по часам телефона: нажатие, а с первым ответом
+  /// сервера — время этого ответа. Между ними могли пройти сутки без связи.
+  final DateTime startedAt;
+
+  /// Начисление, которое отметить оплаченным. Пусто — разовая оплата.
+  final String billId;
+
+  /// Последний ответ сервера. null — ответа не было: связь оборвалась
+  /// раньше, и QR этого платежа никто не видел.
+  final PayOrder? order;
+
+  /// Второй платёж за то же самое не нужен.
+  ///
+  /// [OrderStatus.paid] тоже сюда: пока запись жива, счёт ещё не отмечен
+  /// оплаченным (не загрузились начисления), и кнопка «Оплатить» у него есть.
+  bool get isOpen => !const [OrderStatus.expired, OrderStatus.failed, OrderStatus.refunded].contains(order?.status);
+
+  /// Деньги по этой попытке уже у службы.
+  bool get hasMoney => const [OrderStatus.paid, OrderStatus.check].contains(order?.status);
+
+  /// Тот же долг. Начисления сравниваем по id. Разовая оплата начисления не
+  /// знает, поэтому там — та же служба, тот же лицевой счёт и та же сумма.
+  bool sameDebt(PayRecipient other, {required double amount, String billId = ''}) =>
+      this.billId.isNotEmpty && billId.isNotEmpty
+          ? this.billId == billId
+          : to.providerId == other.providerId &&
+              AccountMask.keyOf(to.account) == AccountMask.keyOf(other.account) &&
+              (record.amount - amount).abs() < 0.01;
+
+  /// Когда выйдет срок оплаты по часам телефона. С часами сервера их не
+  /// сравниваем: у телефона дата бывает чужой, поэтому берём длительность.
+  DateTime get dueAt {
+    final (from, until) = (order?.createdAt, order?.expiresAt);
+    return startedAt.add(from == null || until == null ? const Duration(minutes: 30) : until.difference(from));
+  }
+
+  /// До какого времени спрашивать сервер о закрытом платеже. Срок оплаты — не
+  /// конец: банк может подтвердить деньги с опозданием, а проверка службой
+  /// занимает дни.
+  DateTime get askUntil => dueAt.add(Duration(days: order?.status == OrderStatus.check ? 7 : 1));
+
+  PendingPay copyWith({PayOrder? order, String? billId, Payment? record, DateTime? startedAt}) => PendingPay(
+        key: key,
+        to: to,
+        record: record ?? this.record,
+        startedAt: startedAt ?? this.startedAt,
+        billId: billId ?? this.billId,
+        order: order ?? this.order,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'key': key.toJson(),
+        'to': to.toJson(),
+        'record': record.toJson(),
+        'startedAt': startedAt.toIso8601String(),
+        'billId': billId,
+        'order': order?.toJson(),
+      };
+
+  static PendingPay fromJson(Map<String, dynamic> j) => PendingPay(
+        // Без своего ключа запись бесполезна: пусть разбор упадёт, её пропустят.
+        key: IdempotencyKey.raw(j['key'] as String),
+        to: PayRecipient.fromJson((j['to'] as Map).cast<String, dynamic>()),
+        record: Payment.fromJson((j['record'] as Map).cast<String, dynamic>()),
+        startedAt: DateTime.parse(j['startedAt'] as String),
+        billId: j['billId'] as String? ?? '',
+        order: j['order'] == null ? null : PayOrder.fromJson((j['order'] as Map).cast<String, dynamic>()),
+      );
 }
 
 @immutable
@@ -463,7 +691,12 @@ class Payment {
     this.account = '',
     this.period = '',
     this.status = PayStatus.success,
+    this.test = false,
   });
+
+  /// [methodId] платежа, который прошёл через приложение банка, а не
+  /// с кошелька или карты: в каталоге способов оплаты такого нет.
+  static const viaBank = 'bank';
 
   final String id, title, cat, methodId, receiptNo, objectId, account, period;
   final double amount;
@@ -472,6 +705,9 @@ class Payment {
   BillingPeriod? get billingPeriod => BillingPeriod.tryParse(period);
   final DateTime date;
   final PayStatus status;
+
+  /// Тестовый платёж: квитанция обязана отличаться от настоящей.
+  final bool test;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -485,6 +721,7 @@ class Payment {
         'account': account,
         'period': period,
         'status': status.name,
+        'test': test,
       };
 
   static Payment fromJson(Map<String, dynamic> j) => Payment(
@@ -502,6 +739,7 @@ class Payment {
           (s) => s.name == j['status'],
           orElse: () => PayStatus.success,
         ),
+        test: j['test'] as bool? ?? false,
       );
 }
 

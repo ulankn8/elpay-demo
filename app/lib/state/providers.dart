@@ -5,6 +5,7 @@ import '../core/app_config.dart';
 import '../core/cache/local_store.dart';
 import '../core/clock.dart';
 import '../core/ids.dart';
+import '../core/links.dart';
 import '../core/net/connectivity.dart';
 import '../core/net/outbox.dart';
 import '../core/platform.dart';
@@ -20,10 +21,11 @@ import '../data/catalog_repository.dart';
 import '../data/connect_rules.dart';
 import '../data/payments_repository.dart';
 import '../data/profile_repository.dart';
+import '../data/server_payments_repository.dart';
 import '../data/stories_repository.dart';
 
 /// Состояние разъехалось по файлам (bills, accounts, connect, catalog,
-/// sync, app_state), а здесь остался только DI — и реэкспорт, чтобы
+/// pending_pays, sync, app_state), а здесь остался только DI — и реэкспорт, чтобы
 /// единственный импорт `state/providers.dart` у экранов не правился.
 export 'accounts.dart';
 export 'app_state.dart';
@@ -31,6 +33,7 @@ export 'bills.dart';
 export 'catalog.dart';
 export 'connect.dart';
 export 'lock.dart';
+export 'pending_pays.dart';
 export 'push.dart';
 export 'update.dart';
 export 'sync.dart';
@@ -57,6 +60,10 @@ final idGenProvider = Provider<IdGen>((ref) => DefaultIdGen(clock: ref.watch(clo
 /// Есть ли живая камера для QR. В вебе и тестах — нет: экран показывает
 /// пример квитанции вместо видоискателя.
 final cameraScanProvider = Provider<bool>((ref) => runsOnPhone);
+
+/// Открыть ссылку во внешнем приложении: банк, страница оплаты.
+/// В тестах подменяется — там открывать нечего.
+final openLinkProvider = Provider<Future<bool> Function(String url)>((ref) => openExternal);
 
 /// Правила подключения счёта: чистые и синхронные, без состояния.
 final rulesProvider = Provider<ConnectRules>((ref) => const ConnectRules());
@@ -111,9 +118,21 @@ final authRepoProvider = Provider<AuthRepository>(
   (ref) => MockAuthRepository(clock: ref.watch(clockProvider), ids: ref.watch(idGenProvider)),
 );
 
-final paymentsRepoProvider = Provider<PaymentsRepository>(
-  (ref) => StubPaymentsRepository(clock: ref.watch(clockProvider)),
-);
+/// Оплата: заглушка в демо, сервер — с `PAYMENTS_ENABLED=true`.
+///
+/// Клиент здесь свой, а не из apiProvider: оплата бывает настоящей и поверх
+/// демонстрационных счетов, когда HTTP-источника данных в сборке нет.
+final paymentsRepoProvider = Provider<PaymentsRepository>((ref) {
+  final config = ref.watch(configProvider);
+  if (!config.paymentsEnabled) return StubPaymentsRepository(clock: ref.watch(clockProvider));
+  final client = ApiClient(config: config);
+  ref.onDispose(client.close);
+  return ServerPaymentsRepository(client);
+});
+
+/// Деньги идут службе через приложение банка. Кошелька, карт и автоплатежа
+/// в такой сборке нет, и экраны их не показывают.
+final bankPayProvider = Provider<bool>((ref) => !ref.watch(paymentsRepoProvider).isStub);
 
 final storiesRepoProvider = Provider<StoriesRepository>((ref) => MockStoriesRepository());
 

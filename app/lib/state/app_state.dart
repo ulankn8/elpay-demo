@@ -465,6 +465,7 @@ final resetOnSignOut = <ProviderOrFamily>[
   connectProvider,
   catalogProvider,
   historyProvider,
+  pendingPaysProvider,
   walletProvider,
   familyProvider,
   devicesProvider,
