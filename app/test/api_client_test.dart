@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:elpay/core/app_config.dart';
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/core/logger.dart';
-import 'package:elpay/data/api/api_client.dart';
-import 'package:elpay/data/api/http_api.dart';
+import 'package:eltolom/core/app_config.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/core/logger.dart';
+import 'package:eltolom/data/api/api_client.dart';
+import 'package:eltolom/data/api/http_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -24,7 +24,7 @@ void main() {
   const jsonUtf8 = {'content-type': 'application/json; charset=utf-8'};
 
   AppConfig config({Duration timeout = const Duration(milliseconds: 80)}) => AppConfig(
-        apiBaseUrl: 'https://test.elpay.local/v1',
+        apiBaseUrl: 'https://test.eltolom.local/v1',
         useMockData: false,
         paymentsEnabled: false,
         realAuthEnabled: false,
@@ -147,7 +147,7 @@ void main() {
     Map<String, String>? sentHeaders;
     const key = IdempotencyKey.raw('accounts.connect-1');
 
-    final api = HttpElPayApi(ApiClient(
+    final api = HttpElTolomApi(ApiClient(
       config: config(),
       client: MockClient((request) async {
         sentBody = jsonDecode(request.body) as Map<String, dynamic>;

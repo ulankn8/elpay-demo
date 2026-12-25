@@ -3,7 +3,7 @@
     <!-- Android 12+ рисует экран запуска сам: фон и иконку берёт отсюда. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowSplashScreenBackground">@color/elpay_brand_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/eltolom_brand_bg</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
     </style>
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">

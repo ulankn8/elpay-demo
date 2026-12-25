@@ -1,4 +1,4 @@
-import 'package:elpay/core/format.dart';
+import 'package:eltolom/core/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

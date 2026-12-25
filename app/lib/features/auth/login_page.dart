@@ -36,7 +36,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   String get _destination => switch (_method) {
         AuthMethod.phone => '+996 ${phoneMask(_phone.text)}',
         AuthMethod.email => _email.text.trim(),
-        AuthMethod.telegram => '@elpay_bot',
+        AuthMethod.telegram => '@eltolom_bot',
       };
 
   Future<void> _submit() async {
@@ -170,8 +170,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('@elpay_bot', style: context.t.titleMedium),
-                          Text(_tgWaiting ? s.telegramWait : 't.me/elpay_bot',
+                          Text('@eltolom_bot', style: context.t.titleMedium),
+                          Text(_tgWaiting ? s.telegramWait : 't.me/eltolom_bot',
                               style: context.t.bodySmall),
                         ],
                       ),

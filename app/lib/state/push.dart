@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/logger.dart';
 import '../core/push.dart';
-import '../data/api/elpay_api.dart';
+import '../data/api/eltolom_api.dart';
 import 'providers.dart';
 
 /// Push телефона. Боевая сборка подставляет сюда реализацию на Firebase.
@@ -59,7 +59,7 @@ class PushRegistrar {
 final pushRegistrarProvider = Provider<PushRegistrar>(PushRegistrar.new);
 
 /// Слушатель входа: вошли и прошли знакомство — регистрируем телефон.
-/// Подключается одной строкой в ElPayApp, как syncWatcher.
+/// Подключается одной строкой в ElTolomApp, как syncWatcher.
 final pushWatcherProvider = Provider<void>((ref) {
   void check() {
     if (ref.read(sessionProvider) != null && ref.read(prefsProvider).onboarded) {
@@ -71,5 +71,5 @@ final pushWatcherProvider = Provider<void>((ref) {
   check();
 });
 
-/// Уведомления, по которым нажали: ElPayApp ведёт на экран из `link`.
+/// Уведомления, по которым нажали: ElTolomApp ведёт на экран из `link`.
 final pushMessagesProvider = StreamProvider<PushMessage>((ref) => ref.watch(pushServiceProvider).messages);

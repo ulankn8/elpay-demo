@@ -97,7 +97,7 @@ class _ApiPageState extends ConsumerState<ApiPage> {
               way(Icons.sync_alt_rounded, 'Автообмен по API', 'в проработке', Tone.warn, const [
                 'Без файлов и ручной загрузки',
                 'Платежи в 1С через 15 минут',
-                'Нужна обработка ЭлPay для 1С',
+                'Нужна обработка ElTolom для 1С',
               ]),
             ],
           ),
@@ -107,15 +107,15 @@ class _ApiPageState extends ConsumerState<ApiPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PanelHead('Как пойдут данные', sub: 'Служба ставит обработку ЭлPay в свою 1С — за 15 минут, без программиста, если конфигурация типовая'),
+              const PanelHead('Как пойдут данные', sub: 'Служба ставит обработку ElTolom в свою 1С — за 15 минут, без программиста, если конфигурация типовая'),
               AdaptiveRow(
                 gap: 4,
                 children: [
                   box('1С службы', 'абоненты и начисления', yellow: true),
                   arrow,
-                  box('Обработка ЭлPay для 1С', 'файл .epf, по кнопке или по расписанию'),
+                  box('Обработка ElTolom для 1С', 'файл .epf, по кнопке или по расписанию'),
                   arrow,
-                  box('API ЭлPay', 'проверка, как в мастере импорта', dark: true),
+                  box('API ElTolom', 'проверка, как в мастере импорта', dark: true),
                   arrow,
                   box('Приложение жителей', 'начисления сразу в телефоне'),
                 ],
@@ -125,7 +125,7 @@ class _ApiPageState extends ConsumerState<ApiPage> {
                 children: [
                   Icon(Icons.subdirectory_arrow_left_rounded, color: Brand.p700, size: 18),
                   SizedBox(width: 6),
-                  Expanded(child: Text('Обратно: платежи из ЭлPay попадают в 1С каждые 15 минут — реестр файлом больше не нужен', style: T.sub)),
+                  Expanded(child: Text('Обратно: платежи из ElTolom попадают в 1С каждые 15 минут — реестр файлом больше не нужен', style: T.sub)),
                 ],
               ),
             ],
@@ -164,7 +164,7 @@ class _ApiPageState extends ConsumerState<ApiPage> {
                           ? null
                           : () {
                               setState(() => _asked = true);
-                              toast(context, 'Заявка передана менеджеру ЭлPay — он свяжется с вами');
+                              toast(context, 'Заявка передана менеджеру ElTolom — он свяжется с вами');
                             },
                       icon: Icon(_asked ? Icons.check_rounded : Icons.handshake_outlined, size: 18),
                       label: Text(_asked ? 'Заявка отправлена' : 'Хочу участвовать в пилоте API'),

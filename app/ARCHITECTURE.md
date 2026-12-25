@@ -1,4 +1,4 @@
-# Архитектура приложения ЭлPay
+# Архитектура приложения ElTolom
 
 Документ для того, кто будет писать код дальше: где что лежит, по каким
 правилам добавляется новое и что нужно поменять, когда появятся боевой
@@ -12,8 +12,8 @@ UI (lib/features/**)        экраны и виджеты, ничего не з
 Состояние (lib/state)       Notifier/AsyncNotifier, хранят то, что видит экран
     ↕ Result<T>
 Репозитории (lib/data)      сеть + кэш + очередь, отдают Result, не бросают
-    ↕ ElPayApi
-Источник (lib/data/api)     MockElPayApi (демо) или HttpElPayApi (бой)
+    ↕ ElTolomApi
+Источник (lib/data/api)     MockElTolomApi (демо) или HttpElTolomApi (бой)
     ↕ ApiClient
 Инфраструктура (lib/core)   конфиг, ошибки, кэш, сеть, логи, аналитика
 ```
@@ -26,7 +26,7 @@ UI (lib/features/**)        экраны и виджеты, ничего не з
 | Папка | Что внутри |
 |---|---|
 | `lib/core` | Токены и тема, форматы, локализация (`l10n/s.dart`), `AppConfig`, `Result`/`AppFailure`, кэш (`cache/local_store.dart`), сеть (`net/connectivity.dart`, `net/outbox.dart`), логи и аналитика, общие виджеты. |
-| `lib/data` | Модели (`models.dart`), демо-данные (`demo_data.dart`, `registry_data.dart`), контракт бэкенда (`api/elpay_api.dart`) с двумя реализациями, репозитории. |
+| `lib/data` | Модели (`models.dart`), демо-данные (`demo_data.dart`, `registry_data.dart`), контракт бэкенда (`api/eltolom_api.dart`) с двумя реализациями, репозитории. |
 | `lib/state` | Провайдеры Riverpod: сессия, счета, подключённые счета, мастер подключения, кошелёк, история, настройки. |
 | `lib/features` | Экраны по разделам: `auth`, `home`, `accounts`, `bills`, `objects`, `payments`, `history`, `reports`, `market`, `notices`, `stories`, `profile`, `shell`. |
 
@@ -94,21 +94,26 @@ result.fold(
 
 ## Переключение на боевой бэкенд
 
-Весь обмен с сервером описан одним контрактом `ElPayApi`
-(`lib/data/api/elpay_api.dart`). Реализаций две:
+Весь обмен с сервером описан одним контрактом `ElTolomApi`
+(`lib/data/api/eltolom_api.dart`). Реализаций две:
 
-* `MockElPayApi` — отвечает из `demo_data.dart` и `registry_data.dart`,
+* `MockElTolomApi` — отвечает из `demo_data.dart` и `registry_data.dart`,
   имитирует задержку и честно падает `AppFailure.network`, когда в демо
   выключена сеть;
-* `HttpElPayApi` — те же методы поверх `ApiClient` (таймауты, повторы,
+* `HttpElTolomApi` — те же методы поверх `ApiClient` (таймауты, повторы,
   коды ответа → `AppFailure`). Эндпоинты уже зафиксированы.
 
 Переключение — флагом сборки, кода менять не нужно:
 
 ```bash
-flutter build apk --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
+flutter build apk --dart-define=API_BASE_URL="$API_BASE_URL" \
                   --dart-define=USE_MOCK=false
 ```
+
+`$API_BASE_URL` — переменная оболочки с адресом вашего боевого сервера, её задают
+перед сборкой. Значения по умолчанию в коде нет намеренно: с `USE_MOCK=false` и без
+адреса сборка останавливается с ошибкой, чтобы данные жителей не ушли на чужой
+сервер. Демо (без флагов) адреса не требует.
 
 `AppConfig` (`lib/core/app_config.dart`) читает `--dart-define` и решает,
 какую реализацию отдаст `apiProvider`. Там же флаги `PAYMENTS_ENABLED` и
@@ -130,7 +135,7 @@ flutter build apk --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
 
 1. Модель — в `lib/data/models.dart` (с `toJson`/`fromJson`, иначе не
    попадёт в кэш).
-2. Метод — в `ElPayApi` и в обе реализации.
+2. Метод — в `ElTolomApi` и в обе реализации.
 3. Репозиторий — в `lib/data`, возвращает `Result`, пишет в `LocalStore`.
 4. Провайдер — в `lib/state/providers.dart`.
 5. Экран — в `lib/features/<фича>`, состояния `loading` / `error` /

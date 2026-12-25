@@ -47,8 +47,8 @@ void main() {
   /// Путь импорта → путь внутри пакета ('lib/data/models.dart').
   /// Чужие пакеты и dart: остаются как есть.
   String resolve(String from, String import) {
-    if (import.startsWith('package:elpay/')) {
-      return 'lib/${import.substring('package:elpay/'.length)}';
+    if (import.startsWith('package:eltolom/')) {
+      return 'lib/${import.substring('package:eltolom/'.length)}';
     }
     if (import.startsWith('package:') || import.startsWith('dart:')) return import;
     final parts = slash(from).split('/')..removeLast();

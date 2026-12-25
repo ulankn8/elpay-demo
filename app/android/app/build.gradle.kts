@@ -17,7 +17,7 @@ val keystoreProperties = Properties().apply {
 val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
-    namespace = "kg.elbagar.elpay"
+    namespace = "kg.eltolom.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -27,7 +27,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "kg.elbagar.elpay"
+        applicationId = "kg.eltolom.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -56,7 +56,7 @@ android {
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {
-                logger.warn("ЭлPay: android/key.properties не найден — релиз подписан отладочным ключом, в Google Play его не загрузить (см. app/RELEASE.md)")
+                logger.warn("ElTolom: android/key.properties не найден — релиз подписан отладочным ключом, в Google Play его не загрузить (см. app/RELEASE.md)")
                 signingConfigs.getByName("debug")
             }
         }

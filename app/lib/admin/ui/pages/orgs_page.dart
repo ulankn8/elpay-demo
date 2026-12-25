@@ -124,7 +124,7 @@ class OrgsPage extends ConsumerWidget {
                   value: Text(nf(totalSubs), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                   meter: totalSubs == 0 ? 0 : totalApp / totalSubs,
                   meterColor: Brand.info,
-                  note: '${nf(totalApp.round())} в ЭлPay · ${pct(totalSubs == 0 ? 0 : totalApp / totalSubs)}',
+                  note: '${nf(totalApp.round())} в ElTolom · ${pct(totalSubs == 0 ? 0 : totalApp / totalSubs)}',
                 ),
               ),
               const SizedBox(width: 12),
@@ -176,7 +176,7 @@ class OrgsPage extends ConsumerWidget {
                 cols: const [
                   Col('Служба и услуга', flex: 4),
                   Col('Абонентов', width: 100, right: true),
-                  Col('Доля в ЭлPay', width: 160),
+                  Col('Доля в ElTolom', width: 160),
                   Col('Оплачено', width: 90, right: true),
                   Col('Последний импорт', flex: 3),
                   Col('Доступ', width: 80),
@@ -261,7 +261,7 @@ class OrgsPage extends ConsumerWidget {
                   tone: Tone.bad,
                   action: LinkAction('Разобрать платежи', onTap: () => context.go('/adm/unmatched')),
                   child: Text(
-                    '${open.length} ${plural(open.length, 'платёж', 'платежа', 'платежей')} без сопоставления на ${som(openSum)} сом. Деньги на транзитном счёте ЭлPay, срок разбора — 3 рабочих дня.',
+                    '${open.length} ${plural(open.length, 'платёж', 'платежа', 'платежей')} без сопоставления на ${som(openSum)} сом. Деньги на транзитном счёте ElTolom, срок разбора — 3 рабочих дня.',
                   ),
                 ),
               ),

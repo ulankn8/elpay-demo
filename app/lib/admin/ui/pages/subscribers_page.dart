@@ -66,7 +66,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
   void _exportExcel(List<SubscriberView> list) {
     final s = ref.read(adminStoreProvider);
     final rows = <List<String>>[
-      ['Лицевой', 'ФИО', 'Адрес', 'Жильцов', 'Телефон', 'Начислено', 'Оплачено', 'Долг прошлых периодов', 'В ЭлPay'],
+      ['Лицевой', 'ФИО', 'Адрес', 'Жильцов', 'Телефон', 'Начислено', 'Оплачено', 'Долг прошлых периодов', 'В ElTolom'],
       for (final v in list)
         [
           v.sub.account,
@@ -97,7 +97,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
       context,
       title: 'Напомнить об оплате',
       text:
-          'Push в приложении ЭлPay получат ${nf(inApp)} из ${nf(list.length)} выбранных — бесплатно. '
+          'Push в приложении ElTolom получат ${nf(inApp)} из ${nf(list.length)} выбранных — бесплатно. '
           '${list.length - inApp > 0 ? 'Остальным ${nf(list.length - inApp)} отправить SMS можно в разделе «Уведомления».' : ''}',
       ok: 'Отправить push',
     );
@@ -136,7 +136,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
     // съедал ФИО и адрес; канал всё равно виден в карточке абонента.
     final screen = MediaQuery.sizeOf(context).width;
     final wide = screen >= 1600;
-    // Узкое окно: ФИО и адрес в одной ячейке, без «Жильцов» и «В ЭлPay» —
+    // Узкое окно: ФИО и адрес в одной ячейке, без «Жильцов» и «В ElTolom» —
     // чтобы статус оплаты оставался на экране без прокрутки вбок.
     final compact = screen < 1300;
 
@@ -240,7 +240,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
                           pill(SubFilter.partial, 'Частично', Brand.warning),
                           pill(SubFilter.unpaid, 'Не оплатили', Brand.danger),
                           pill(SubFilter.debt, 'С долгом', const Color(0xFFB03A28)),
-                          pill(SubFilter.inApp, 'Подключены в ЭлPay', Brand.info),
+                          pill(SubFilter.inApp, 'Подключены в ElTolom', Brand.info),
                           pill(SubFilter.fresh, 'Новые за месяц'),
                         ],
                       ),
@@ -257,7 +257,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
                                 pill(SubFilter.partial, 'Частично', Brand.warning),
                                 pill(SubFilter.unpaid, 'Не оплатили', Brand.danger),
                                 pill(SubFilter.debt, 'С долгом', const Color(0xFFB03A28)),
-                                pill(SubFilter.inApp, 'Подключены в ЭлPay', Brand.info),
+                                pill(SubFilter.inApp, 'Подключены в ElTolom', Brand.info),
                                 pill(SubFilter.fresh, 'Новые за месяц'),
                               ],
                             ),
@@ -283,7 +283,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
                             _maybeExpanded(
                               expand: !narrow,
                               child: Text(
-                                '${nf(selectedViews.where((v) => v.sub.inApp).length)} подключены в ЭлPay — push дойдёт бесплатно',
+                                '${nf(selectedViews.where((v) => v.sub.inApp).length)} подключены в ElTolom — push дойдёт бесплатно',
                                 style: const TextStyle(fontSize: 12.5, color: Brand.p700),
                               ),
                             ),
@@ -342,7 +342,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
                     const Col('Оплачено', width: 86, right: true),
                     const Col('Статус оплаты', width: 180),
                     if (wide) const Col('Канал', flex: 2),
-                    if (!compact) const Col('В ЭлPay', width: 76),
+                    if (!compact) const Col('В ElTolom', width: 76),
                   ],
                   selected: (i) => _selected.contains(shown[i].sub.account),
                   onTap: (i) => openSubscriberCard(context, shown[i].sub.account),
@@ -400,7 +400,7 @@ class _SubscribersPageState extends ConsumerState<SubscribersPage> {
                           Text(
                             v.lastPayment == null
                                 ? '—'
-                                : '${channelLabel(v.lastPayment!.channel)}${v.lastPayment!.channel == Channel.elpay ? ' · ${v.lastPayment!.method}' : ''}',
+                                : '${channelLabel(v.lastPayment!.channel)}${v.lastPayment!.channel == Channel.eltolom ? ' · ${v.lastPayment!.method}' : ''}',
                             style: T.td.copyWith(color: v.lastPayment == null ? Brand.muted2 : Brand.ink2),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -559,7 +559,7 @@ class _SubscriberCard extends ConsumerWidget {
                     if (context.mounted) toast(context, 'Push отправлен: ${sub.name}');
                   },
             icon: const Icon(Icons.notifications_active_outlined, size: 17),
-            label: Text(sub.inApp ? 'Напомнить об оплате' : 'Нет в ЭлPay — только SMS'),
+            label: Text(sub.inApp ? 'Напомнить об оплате' : 'Нет в ElTolom — только SMS'),
           ),
       ],
       body: Column(
@@ -572,8 +572,8 @@ class _SubscriberCard extends ConsumerWidget {
               statusChip(v),
               if (!sub.active) const Chip2('Отключён', tone: Tone.soft, icon: Icons.block),
               sub.inApp
-                  ? Chip2('В ЭлPay с ${dayMonth(sub.inAppSince!)}', tone: Tone.info, icon: Icons.smartphone_rounded)
-                  : const Chip2('Не подключён в ЭлPay', icon: Icons.smartphone_rounded),
+                  ? Chip2('В ElTolom с ${dayMonth(sub.inAppSince!)}', tone: Tone.info, icon: Icons.smartphone_rounded)
+                  : const Chip2('Не подключён в ElTolom', icon: Icons.smartphone_rounded),
               if (v.hasDebt) Chip2('Долг прошлых периодов ${som(v.debt)} сом', tone: Tone.bad),
             ],
           ),
@@ -931,7 +931,7 @@ class _SubscriberFormState extends ConsumerState<_SubscriberForm> {
               tone: Tone.ok,
               icon: Icons.smartphone_rounded,
               child: Text(
-                'Житель найдёт свой счёт в приложении ЭлPay по лицевому ${validAcc ? acc : ''} сразу, '
+                'Житель найдёт свой счёт в приложении ElTolom по лицевому ${validAcc ? acc : ''} сразу, '
                 'а начисление за ${monthsNom[next.month - 1]} — со следующей загрузкой начислений.',
               ),
             ),

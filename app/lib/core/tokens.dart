@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Токены бренда ELBAGAR / ЭлPay.
+/// Токены бренда ELBAGAR / ElTolom.
 /// Значения перенесены один в один из утверждённого прототипа.
 class Brand {
   static const primary = Color(0xFF1FB886);

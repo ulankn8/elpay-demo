@@ -1,4 +1,4 @@
-import 'package:elpay/app.dart';
+import 'package:eltolom/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: await env.overrides(session: testSession),
-        child: const ElPayApp(),
+        child: const ElTolomApp(),
       ),
     );
     await settleData(tester);
@@ -65,7 +65,7 @@ void main() {
     await tester.tap(find.text('Платежи'));
     await settleData(tester);
 
-    expect(find.text('Кошелёк ЭлPay'), findsWidgets);
+    expect(find.text('Кошелёк ElTolom'), findsWidgets);
     expect(find.text('История платежей'), findsWidgets);
     expect(find.text('Способы оплаты'), findsOneWidget);
   });

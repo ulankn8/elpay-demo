@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Экран запуска до первого кадра Flutter: фирменный фон и знак ЭлPay. -->
+<!-- Экран запуска до первого кадра Flutter: фирменный фон и знак ElTolom. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/elpay_brand_bg" />
+    <item android:drawable="@color/eltolom_brand_bg" />
     <item>
         <bitmap android:gravity="center" android:src="@drawable/splash_mark" />
     </item>

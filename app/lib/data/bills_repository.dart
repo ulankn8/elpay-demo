@@ -4,7 +4,7 @@ import '../core/failure.dart';
 import '../core/ids.dart';
 import '../core/logger.dart';
 import '../core/result.dart';
-import 'api/elpay_api.dart';
+import 'api/eltolom_api.dart';
 import 'cache_policy.dart';
 import 'models.dart';
 
@@ -55,7 +55,7 @@ class BillsSnapshot {
 /// жили локальными присваиваниями в нотифаере и терялись при первой же
 /// пересборке состояния.
 ///
-/// ЧЕСТНОЕ ОГРАНИЧЕНИЕ. В контракте [ElPayApi] нет ни «отметить
+/// ЧЕСТНОЕ ОГРАНИЧЕНИЕ. В контракте [ElTolomApi] нет ни «отметить
 /// оплаченным», ни автоплатежа, поэтому [markPaid] и [setAutopay] пишут
 /// ТОЛЬКО в локальный кэш: до источника и до другого устройства эти флаги
 /// не доезжают. Чтобы ответ источника (у него paid/autopay всегда false)
@@ -122,7 +122,7 @@ class DefaultBillsRepository implements BillsRepository {
     this.ttl = defaultTtl,
   }) : _clock = clock ?? systemClock;
 
-  final ElPayApi api;
+  final ElTolomApi api;
   final LocalStore store;
   final Clock _clock;
 
@@ -194,7 +194,7 @@ class DefaultBillsRepository implements BillsRepository {
         return Fail<Cached<BillsSnapshot>>(failure);
     }
 
-    // Фильтр по объекту делаем здесь: в контракте ElPayApi у bills() ещё нет
+    // Фильтр по объекту делаем здесь: в контракте ElTolomApi у bills() ещё нет
     // параметра objectId (его добавляет автор api/), а кэш всё равно держим
     // целиком — иначе переход между объектами затирал бы чужие начисления.
     final rows = objectId == null
@@ -362,7 +362,7 @@ class DefaultBillsRepository implements BillsRepository {
 
   /// Начисления источника с локальными флагами «оплачено» и «автоплатёж».
   ///
-  /// Источник их не хранит (методов записи в [ElPayApi] нет), поэтому без
+  /// Источник их не хранит (методов записи в [ElTolomApi] нет), поэтому без
   /// переноса первый же поход в сеть — pull-to-refresh, истечение TTL,
   /// подключение счёта — возвращал оплаченное начисление в «к оплате», и
   /// его можно было оплатить второй раз. [CachePolicy] пишет в кэш то,

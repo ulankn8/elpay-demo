@@ -827,7 +827,7 @@ class AppCheckbox extends StatelessWidget {
   }
 }
 
-/// Знак ЭлPay: зелёная опора и три перекладины, как в брендбуке ELBAGAR.
+/// Знак ElTolom: зелёная опора и три перекладины, как в брендбуке ELBAGAR.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 28, this.ink});
   final double size;

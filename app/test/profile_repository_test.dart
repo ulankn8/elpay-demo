@@ -1,5 +1,5 @@
-import 'package:elpay/data/models.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/data/models.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

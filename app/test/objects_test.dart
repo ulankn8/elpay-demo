@@ -1,5 +1,5 @@
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/data/models.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';

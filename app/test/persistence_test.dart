@@ -1,5 +1,5 @@
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/logger.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';

@@ -24,7 +24,7 @@ String _date(DateTime d) =>
 String _money(double v) => v.toStringAsFixed(2).replaceAll('.', ',');
 
 String channelLabel(Channel c) => switch (c) {
-      Channel.elpay => 'ЭлPay',
+      Channel.eltolom => 'ElTolom',
       Channel.cashier => 'Касса службы',
       Channel.bank => 'Банк',
     };

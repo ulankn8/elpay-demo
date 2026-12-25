@@ -7,7 +7,7 @@ import '../core/failure.dart';
 import '../core/logger.dart';
 import '../core/result.dart';
 import '../data/accounts_repository.dart';
-import '../data/api/elpay_api.dart';
+import '../data/api/eltolom_api.dart';
 import '../data/models.dart';
 import 'providers.dart';
 

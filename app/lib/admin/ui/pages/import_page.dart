@@ -452,7 +452,7 @@ class _ColumnsStep extends ConsumerWidget {
             cols: const [
               Col('Колонка в вашем файле', flex: 3),
               Col('', width: 30),
-              Col('Поле ЭлPay', width: 240),
+              Col('Поле ElTolom', width: 240),
               Col('Первые значения из файла', flex: 6),
               Col('Сопоставление', width: 260),
             ],

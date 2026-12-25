@@ -3,7 +3,7 @@
 /// Генератор детерминированный (своё ГСЧ, одинаковое в браузере и в
 /// тестах), а главные итоги сходятся с концептом ТОЧНО, до сома:
 /// 12 480 абонентов, начислено 2 368 940, оплачено 1 487 310,
-/// 7 806 / 642 / 4 032, ЭлPay 912 450 · касса 341 280 · банки 233 580,
+/// 7 806 / 642 / 4 032, ElTolom 912 450 · касса 341 280 · банки 233 580,
 /// 3 914 подключили счёт в приложении, долг прошлых периодов 418 270
 /// у 1 905 абонентов. Первые десять абонентов — те же, что в концепте
 /// и в мобильном приложении.
@@ -27,7 +27,7 @@ abstract final class SeedTotals {
   static const partial = 642;
   static const unpaid = 4032;
   static const inApp = 3914;
-  static const viaElpay = 912450.0;
+  static const viaEltolom = 912450.0;
   static const viaCashier = 341280.0;
   static const viaBank = 233580.0;
   static const debtors = 1905;
@@ -144,11 +144,11 @@ final _named = <Subscriber>[
 
 /// Платежи именованных абонентов — как на экранах концепта.
 final _namedPayments = <String, ({double amount, DateTime at, Channel ch, String method})>{
-  '31-00218': (amount: 123, at: DateTime(2026, 10, 12, 20, 41), ch: Channel.elpay, method: 'Элкарт'),
-  '31-00944': (amount: 100, at: DateTime(2026, 10, 14, 11, 54), ch: Channel.elpay, method: 'Элкарт'),
+  '31-00218': (amount: 123, at: DateTime(2026, 10, 12, 20, 41), ch: Channel.eltolom, method: 'Элкарт'),
+  '31-00944': (amount: 100, at: DateTime(2026, 10, 14, 11, 54), ch: Channel.eltolom, method: 'Элкарт'),
   '31-01502': (amount: 82, at: DateTime(2026, 10, 9, 10, 15), ch: Channel.cashier, method: 'Касса службы'),
   '31-00731': (amount: 41, at: DateTime(2026, 10, 3, 14, 2), ch: Channel.bank, method: 'MBANK'),
-  '31-01845': (amount: 164, at: DateTime(2026, 10, 11, 9, 27), ch: Channel.elpay, method: 'кошелёк ЭлPay'),
+  '31-01845': (amount: 164, at: DateTime(2026, 10, 11, 9, 27), ch: Channel.eltolom, method: 'кошелёк ElTolom'),
 };
 const _namedUnpaid = {'31-00562', '31-01187', '31-02071', '31-00390', '31-02260'};
 
@@ -365,15 +365,15 @@ SeedData generateSeed() {
     appUnpaid--;
   }
 
-  // ── каналы: подключённые в приложении платят в ЭлPay ──
+  // ── каналы: подключённые в приложении платят в ElTolom ──
   Channel channelFor(String a) {
     final r = rng.nextInt(100);
-    if (inApp.contains(a)) return r < 88 ? Channel.elpay : (r < 95 ? Channel.cashier : Channel.bank);
-    return r < 52 ? Channel.elpay : (r < 80 ? Channel.cashier : Channel.bank);
+    if (inApp.contains(a)) return r < 88 ? Channel.eltolom : (r < 95 ? Channel.cashier : Channel.bank);
+    return r < 52 ? Channel.eltolom : (r < 80 ? Channel.cashier : Channel.bank);
   }
 
   final chOf = <String, Channel>{for (final a in fullSet) a: channelFor(a), for (final a in partialSet) a: channelFor(a)};
-  final targets = {Channel.elpay: SeedTotals.viaElpay, Channel.cashier: SeedTotals.viaCashier, Channel.bank: SeedTotals.viaBank};
+  final targets = {Channel.eltolom: SeedTotals.viaEltolom, Channel.cashier: SeedTotals.viaCashier, Channel.bank: SeedTotals.viaBank};
   for (final p in _namedPayments.values) {
     targets[p.ch] = targets[p.ch]! - p.amount;
   }
@@ -449,7 +449,7 @@ SeedData generateSeed() {
   }
 
   String methodFor(Channel c) => switch (c) {
-        Channel.elpay => rng.pick(const ['Visa', 'Visa', 'Элкарт', 'Элкарт', 'кошелёк ЭлPay', 'MBANK', 'О!Деньги']),
+        Channel.eltolom => rng.pick(const ['Visa', 'Visa', 'Элкарт', 'Элкарт', 'кошелёк ElTolom', 'MBANK', 'О!Деньги']),
         Channel.cashier => 'Касса службы',
         Channel.bank => rng.pick(const ['MBANK', 'MBANK', 'Элкарт · терминал', 'О!Деньги', 'Айыл Банк']),
       };

@@ -1,9 +1,9 @@
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/logger.dart';
-import 'package:elpay/core/net/outbox.dart';
-import 'package:elpay/core/result.dart';
-import 'package:elpay/data/models.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/logger.dart';
+import 'package:eltolom/core/net/outbox.dart';
+import 'package:eltolom/core/result.dart';
+import 'package:eltolom/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

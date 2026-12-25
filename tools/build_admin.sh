@@ -28,16 +28,16 @@ b = b.replace('"mainJsPath":"main.dart.js"', '"mainJsPath":"main.dart.js?v=%s"' 
 open('flutter_bootstrap.js', 'w', encoding='utf-8').write(b)
 json.dump({'build': build}, open('build.json', 'w'))
 s = open('index.html', encoding='utf-8').read()
-s = s.replace('<title>ЭлPay</title>', '<title>Кабинет служб ЭлPay</title>')
+s = s.replace('<title>ElTolom</title>', '<title>Кабинет служб ElTolom</title>')
 s = s.replace('src="flutter_bootstrap.js"', 'src="flutter_bootstrap.js?v=%s"' % build)
-s = s.replace('content="ЭлPay — коммунальные платежи, садик и школа, билеты"',
-              'content="Кабинет служб ЭлPay: абоненты из 1С, начисления, оплаты и реестр"')
-s = s.replace('<meta name="apple-mobile-web-app-title" content="ЭлPay">',
-              '<meta name="apple-mobile-web-app-title" content="Кабинет ЭлPay">')
+s = s.replace('content="ElTolom — коммунальные платежи, садик и школа, билеты"',
+              'content="Кабинет служб ElTolom: абоненты из 1С, начисления, оплаты и реестр"')
+s = s.replace('<meta name="apple-mobile-web-app-title" content="ElTolom">',
+              '<meta name="apple-mobile-web-app-title" content="Кабинет ElTolom">')
 open('index.html', 'w', encoding='utf-8').write(s)
 m = json.load(open('manifest.json', encoding='utf-8'))
-m.update(name='Кабинет служб ЭлPay', short_name='Кабинет ЭлPay', orientation='any',
-         description='Кабинет служб ЭлPay: абоненты из 1С, начисления, оплаты и реестр')
+m.update(name='Кабинет служб ElTolom', short_name='Кабинет ElTolom', orientation='any',
+         description='Кабинет служб ElTolom: абоненты из 1С, начисления, оплаты и реестр')
 json.dump(m, open('manifest.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
 PY
 du -sh "$ROOT/admin"

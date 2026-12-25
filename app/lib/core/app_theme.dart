@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'tokens.dart';
 
-/// Тема ЭлPay: светлая и тёмная, построены на одних и тех же токенах бренда.
+/// Тема ElTolom: светлая и тёмная, построены на одних и тех же токенах бренда.
 class AppTheme {
   static const _font = 'Montserrat';
 

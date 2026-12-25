@@ -7,7 +7,7 @@ import '../../core/widgets.dart';
 import '../../data/app_update.dart';
 import '../../state/providers.dart';
 
-/// Обновления поверх всего приложения: экран «Обновите ЭлPay», плашка
+/// Обновления поверх всего приложения: экран «Обновите ElTolom», плашка
 /// «Доступна новая версия» и «Что нового» после обновления.
 ///
 /// Стоит в `MaterialApp.builder` снаружи замка: версию, которую сервер уже
@@ -64,7 +64,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> with WidgetsBindingObse
   }
 }
 
-/// «Обновите ЭлPay»: версия ниже обязательной, дальше приложение не пускает.
+/// «Обновите ElTolom»: версия ниже обязательной, дальше приложение не пускает.
 class ForceUpdateScreen extends ConsumerStatefulWidget {
   const ForceUpdateScreen({super.key});
 

@@ -142,7 +142,7 @@ class _OrgPageState extends ConsumerState<OrgPage> {
               const SizedBox(height: 12),
               row([
                 Field2(
-                  label: 'Договор с ЭлPay',
+                  label: 'Договор с ElTolom',
                   child: TextField(
                     controller: _contract,
                     decoration: const InputDecoration(hintText: '№ 31/26 от 6 октября 2026'),

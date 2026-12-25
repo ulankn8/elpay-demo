@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:elpay/admin/data/csv.dart';
-import 'package:elpay/admin/data/text_codec.dart';
-import 'package:elpay/admin/data/xlsx.dart';
+import 'package:eltolom/admin/data/csv.dart';
+import 'package:eltolom/admin/data/text_codec.dart';
+import 'package:eltolom/admin/data/xlsx.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Файлы, которые реально приходят из 1С и Excel: Windows-1251 с «;»,

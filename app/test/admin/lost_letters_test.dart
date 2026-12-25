@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:elpay/admin/data/mapping.dart';
-import 'package:elpay/admin/data/text_codec.dart';
-import 'package:elpay/admin/platform/file_io.dart';
-import 'package:elpay/admin/state/import_wizard.dart';
+import 'package:eltolom/admin/data/mapping.dart';
+import 'package:eltolom/admin/data/text_codec.dart';
+import 'package:eltolom/admin/platform/file_io.dart';
+import 'package:eltolom/admin/state/import_wizard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Кыргызские ң, ө, ү в Windows-1251 не помещаются: 1С пишет вместо них «?».

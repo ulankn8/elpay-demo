@@ -11,7 +11,7 @@ import '../core/platform.dart';
 import '../core/prefs.dart';
 import '../data/accounts_repository.dart';
 import '../data/api/api_client.dart';
-import '../data/api/elpay_api.dart';
+import '../data/api/eltolom_api.dart';
 import '../data/api/http_api.dart';
 import '../data/api/mock_api.dart';
 import '../data/auth_repository.dart';
@@ -91,10 +91,10 @@ final outboxProvider = Provider<Outbox>((ref) => Outbox(ref.watch(localStoreProv
 /// Демо-реализация держит своё состояние в том же LocalStore под своим
 /// ключом, поэтому после перезапуска id не расходятся и отключение
 /// не падает в notFound.
-final apiProvider = Provider<ElPayApi>((ref) {
+final apiProvider = Provider<ElTolomApi>((ref) {
   final config = ref.watch(configProvider);
   if (config.useMockData) {
-    return MockElPayApi(
+    return MockElTolomApi(
       store: ref.watch(localStoreProvider),
       connectivity: ref.watch(connectivityProvider),
       clock: ref.watch(clockProvider),
@@ -102,7 +102,7 @@ final apiProvider = Provider<ElPayApi>((ref) {
   }
   final client = ApiClient(config: config);
   ref.onDispose(client.close);
-  return HttpElPayApi(client);
+  return HttpElTolomApi(client);
 });
 
 // ───────────────────────── репозитории ─────────────────────────
@@ -150,7 +150,7 @@ final accountsRepoProvider = Provider<AccountsRepository>((ref) => DefaultAccoun
 /// счетов и способы оплаты оставались демонстрационными поверх живого
 /// бэкенда, а маска демо-поставщика отбивала правильный номер ДО сети.
 /// В демо источник не подменяем: его выбирает apiProvider, и
-/// `MockElPayApi` отдаёт тот же `Demo.catalog`.
+/// `MockElTolomApi` отдаёт тот же `Demo.catalog`.
 final catalogRepoProvider = Provider<CatalogRepository>((ref) {
   final api = ref.watch(apiProvider);
   // Язык каталога: названия услуг приходят с сервера переведёнными,

@@ -511,7 +511,7 @@ class _SDelegate extends LocalizationsDelegate<S> {
 class SRu implements S {
   const SRu();
   @override String get langName => 'Русский';
-  @override String get appName => 'ЭлPay';
+  @override String get appName => 'ElTolom';
   @override String get byElbagar => 'продукт ELBAGAR';
   @override String get cont => 'Продолжить';
   @override String get cancel => 'Отмена';
@@ -532,10 +532,10 @@ class SRu implements S {
   @override String get welcomeTitle1 => 'Все платежи семьи —';
   @override String get welcomeTitle2 => 'одним тапом';
   @override String get welcomeLead =>
-      'Коммунальные счета, детский сад и школа — в одной ленте. Реквизиты вводятся один раз, а об отключениях воды и света ЭлPay предупреждает заранее.';
+      'Коммунальные счета, детский сад и школа — в одной ленте. Реквизиты вводятся один раз, а об отключениях воды и света ElTolom предупреждает заранее.';
   @override String get start => 'Начать';
   @override String get haveAccount => 'У меня уже есть аккаунт';
-  @override String get loginTitle => 'Вход в ЭлPay';
+  @override String get loginTitle => 'Вход в ElTolom';
   @override String get loginLead => 'Выберите удобный способ — код придёт за пару секунд.';
   @override String get byPhone => 'Телефон';
   @override String get byEmail => 'Почта';
@@ -546,7 +546,7 @@ class SRu implements S {
   @override String get emailHint => 'name@example.com';
   @override String get getCode => 'Получить код';
   @override String get telegramLead =>
-      'Откройте бота @elpay_bot и нажмите «Войти». Код придёт в чат — введите его на следующем шаге.';
+      'Откройте бота @eltolom_bot и нажмите «Войти». Код придёт в чат — введите его на следующем шаге.';
   @override String get openTelegram => 'Открыть Telegram';
   @override String get telegramWait => 'Ждём подтверждения в Telegram…';
   @override String get telegramDone => 'Telegram подтвердил вход';
@@ -575,7 +575,7 @@ class SRu implements S {
   @override String get addressLabel => 'Улица, дом, квартира';
   @override String get addressHint => 'ул. Курманжан Датка, 212, кв. 14';
   @override String get cityLabel => 'Город';
-  @override String get finish => 'Готово, открыть ЭлPay';
+  @override String get finish => 'Готово, открыть ElTolom';
 
   @override String get tabHome => 'Главная';
   @override String get tabPayments => 'Платежи';
@@ -602,7 +602,7 @@ class SRu implements S {
   @override String get howCharged => 'Как начислено';
   @override String get requisites => 'Реквизиты платежа';
   @override String get requisitesHint =>
-      'Нажмите на строку, чтобы скопировать. ЭлPay подставляет реквизиты сам.';
+      'Нажмите на строку, чтобы скопировать. ElTolom подставляет реквизиты сам.';
   @override String get payments => 'Платежи по этому счёту';
   @override String get recipient => 'Получатель';
   @override String get inn => 'ИНН';
@@ -643,7 +643,7 @@ class SRu implements S {
 
   // Платежи, история, отчёты, профиль
   @override String get paymentsTitle => 'Платежи';
-  @override String get walletTitle => 'Кошелёк ЭлPay';
+  @override String get walletTitle => 'Кошелёк ElTolom';
   @override String get topUp => 'Пополнить';
   @override String get topUpTitle => 'Пополнение кошелька';
   @override String get topUpDone => 'Кошелёк пополнен';
@@ -697,7 +697,7 @@ class SRu implements S {
   @override String get objectsTitle => 'Объекты';
   @override String get objectsLead => 'Дом, квартира родителей, дача';
   @override String get accountsTitle => 'Счета и реквизиты';
-  @override String get accountsLead => 'Что подключено к ЭлPay';
+  @override String get accountsLead => 'Что подключено к ElTolom';
   @override String get addressesTitle => 'Адреса уведомлений';
   @override String get addressesLead => 'Куда присылать об отключениях';
   @override String get familyTitle => 'Семейный доступ';
@@ -761,7 +761,7 @@ class SRu implements S {
   @override String get addAccountTitle => 'Добавить счёт';
   @override String get accountNumber => 'Номер лицевого счёта';
   @override String get chooseObject => 'К какому объекту';
-  @override String get deleteAccountConfirm => 'Убрать этот счёт из ЭлPay?';
+  @override String get deleteAccountConfirm => 'Убрать этот счёт из ElTolom?';
   @override String get accountAdded => 'Счёт подключён';
   @override String get addressTitleLabel => 'Название';
   @override String get newAddress => 'Добавить адрес';
@@ -778,7 +778,7 @@ class SRu implements S {
   @override String get pinEnter => 'Придумайте код из 4 цифр';
   @override String get pinRepeat => 'Повторите код';
   @override String get pinMismatch => 'Коды не совпали';
-  @override String get devicesLead => 'Где вы входили в ЭлPay';
+  @override String get devicesLead => 'Где вы входили в ElTolom';
   @override String get logoutAllDone => 'Вышли на всех устройствах, кроме этого';
   @override String get revokeDevice => 'Выйти';
   @override String get supportChat => 'Написать в чат';
@@ -787,7 +787,7 @@ class SRu implements S {
   @override String get deleteAccountLead => 'Аккаунт, счета и история будут удалены. Отменить будет нельзя.';
   @override String get deleteAccountDone => 'Аккаунт удалён';
   @override String get tariffsNote => 'Поставщик платит 0,8% с принятого платежа — это дешевле, чем содержать кассу и бумажные квитанции.';
-  @override String get tariffsLead2 => 'Для пользователя переводы бесплатны. ЭлPay зарабатывает на комиссии поставщиков и билетах маркета.';
+  @override String get tariffsLead2 => 'Для пользователя переводы бесплатны. ElTolom зарабатывает на комиссии поставщиков и билетах маркета.';
   @override String get offer => 'Публичная оферта';
   @override String get myAccounts => 'Подключённые счета';
   @override String get objectBills => 'счетов на объекте';
@@ -922,7 +922,7 @@ class SRu implements S {
   @override String get connectedOk => 'Счёт подключён';
   @override String connectedCount(int n) => 'Подключили $n ${plural(n, 'счёт', 'счёта', 'счетов')}';
   @override String get disconnectAccount => 'Отключить счёт';
-  @override String get disconnectConfirm => 'Отключить счёт от ЭлPay? История платежей останется.';
+  @override String get disconnectConfirm => 'Отключить счёт от ElTolom? История платежей останется.';
   @override String get disconnected => 'Счёт отключён';
   @override String get syncOk => 'Начисления актуальны';
   @override String get syncPending => 'Обновляем начисления…';
@@ -988,7 +988,7 @@ class SRu implements S {
   @override String get lockForgot => 'Забыли код? Войти заново';
   @override String get lockForgotLead => 'Код сбросится, а войти нужно будет заново по номеру телефона.';
   @override String get lockedOut => 'Код введён неверно 5 раз — войдите заново';
-  @override String get bioUnlockReason => 'Войти в ЭлPay';
+  @override String get bioUnlockReason => 'Войти в ElTolom';
   @override String get bioUnlockBtn => 'Face ID или отпечаток';
   @override String bioPayReason(String sum) => 'Подтвердите платёж на $sum сом';
   @override String get payConfirmPin => 'Введите код-пароль, чтобы оплатить';
@@ -998,25 +998,25 @@ class SRu implements S {
   @override String get cameraDenied => 'Нет доступа к камере. Разрешите его в настройках телефона.';
   @override String get cameraNone => 'Камера на этом устройстве недоступна';
   @override String get qrNotReceipt => 'Это не QR-код квитанции';
-  @override String get qrUnknownProvider => 'Квитанция службы, которой пока нет в ЭлPay';
+  @override String get qrUnknownProvider => 'Квитанция службы, которой пока нет в ElTolom';
   @override String get qrBadAccount => 'Лицевой счёт в QR не подходит службе — проверьте квитанцию';
   @override String get qrTorch => 'Фонарик';
 
   // Обновления приложения
-  @override String get updateForceTitle => 'Обновите ЭлPay';
+  @override String get updateForceTitle => 'Обновите ElTolom';
   @override String get updateForceLead => 'Эта версия больше не поддерживается: платежи в ней могут не пройти. Обновление займёт минуту, счета и история сохранятся.';
   @override String get updateNow => 'Обновить';
   @override String get updateLater => 'Позже';
   @override String updateSoftTitle(String v) => 'Доступна версия $v';
   @override String whatsNewTitle(String v) => 'Что нового в версии $v';
   @override String get whatsNewOk => 'Понятно';
-  @override String get updateNoStore => 'Откройте Google Play или App Store и обновите ЭлPay';
+  @override String get updateNoStore => 'Откройте Google Play или App Store и обновите ElTolom';
 }
 
 class SKy implements S {
   const SKy();
   @override String get langName => 'Кыргызча';
-  @override String get appName => 'ЭлPay';
+  @override String get appName => 'ElTolom';
   @override String get byElbagar => 'ELBAGAR продуктусу';
   @override String get cont => 'Улантуу';
   @override String get cancel => 'Жокко чыгаруу';
@@ -1037,10 +1037,10 @@ class SKy implements S {
   @override String get welcomeTitle1 => 'Үй-бүлөнүн бардык төлөмдөрү —';
   @override String get welcomeTitle2 => 'бир басуу менен';
   @override String get welcomeLead =>
-      'Коммуналдык эсептер, бала бакча жана мектеп — бир лентада. Реквизиттер бир жолу киргизилет, ал эми суу менен жарыктын өчүрүлүшү тууралуу ЭлPay алдын ала эскертет.';
+      'Коммуналдык эсептер, бала бакча жана мектеп — бир лентада. Реквизиттер бир жолу киргизилет, ал эми суу менен жарыктын өчүрүлүшү тууралуу ElTolom алдын ала эскертет.';
   @override String get start => 'Баштоо';
   @override String get haveAccount => 'Менде аккаунт бар';
-  @override String get loginTitle => 'ЭлPay кирүү';
+  @override String get loginTitle => 'ElTolom кирүү';
   @override String get loginLead => 'Ыңгайлуу ыкманы тандаңыз — код бир нече секундда келет.';
   @override String get byPhone => 'Телефон';
   @override String get byEmail => 'Почта';
@@ -1051,7 +1051,7 @@ class SKy implements S {
   @override String get emailHint => 'name@example.com';
   @override String get getCode => 'Код алуу';
   @override String get telegramLead =>
-      '@elpay_bot ботун ачып, «Кирүү» баскычын басыңыз. Код чатка келет — кийинки кадамда киргизиңиз.';
+      '@eltolom_bot ботун ачып, «Кирүү» баскычын басыңыз. Код чатка келет — кийинки кадамда киргизиңиз.';
   @override String get openTelegram => 'Telegram ачуу';
   @override String get telegramWait => 'Telegramдан ырастоону күтүп жатабыз…';
   @override String get telegramDone => 'Telegram кирүүнү ырастады';
@@ -1080,7 +1080,7 @@ class SKy implements S {
   @override String get addressLabel => 'Көчө, үй, батир';
   @override String get addressHint => 'Курманжан Датка көч., 212, 14-батир';
   @override String get cityLabel => 'Шаар';
-  @override String get finish => 'Даяр, ЭлPay ачуу';
+  @override String get finish => 'Даяр, ElTolom ачуу';
 
   @override String get tabHome => 'Башкы';
   @override String get tabPayments => 'Төлөмдөр';
@@ -1106,7 +1106,7 @@ class SKy implements S {
   @override String get howCharged => 'Кантип эсептелди';
   @override String get requisites => 'Төлөмдүн реквизиттери';
   @override String get requisitesHint =>
-      'Көчүрүү үчүн сапты басыңыз. ЭлPay реквизиттерди өзү коёт.';
+      'Көчүрүү үчүн сапты басыңыз. ElTolom реквизиттерди өзү коёт.';
   @override String get payments => 'Бул эсеп боюнча төлөмдөр';
   @override String get recipient => 'Алуучу';
   @override String get inn => 'ИНН';
@@ -1146,7 +1146,7 @@ class SKy implements S {
 
   // Платежи, история, отчёты, профиль
   @override String get paymentsTitle => 'Төлөмдөр';
-  @override String get walletTitle => 'ЭлPay капчыгы';
+  @override String get walletTitle => 'ElTolom капчыгы';
   @override String get topUp => 'Толуктоо';
   @override String get topUpTitle => 'Капчыкты толуктоо';
   @override String get topUpDone => 'Капчык толукталды';
@@ -1199,7 +1199,7 @@ class SKy implements S {
   @override String get objectsTitle => 'Объекттер';
   @override String get objectsLead => 'Үй, ата-энелердин батири, дача';
   @override String get accountsTitle => 'Эсептер жана реквизиттер';
-  @override String get accountsLead => 'ЭлPayга эмне туташтырылган';
+  @override String get accountsLead => 'ElTolomгө эмне туташтырылган';
   @override String get addressesTitle => 'Билдирүү даректери';
   @override String get addressesLead => 'Өчүрүлүүлөр жөнүндө кайда жиберүү';
   @override String get familyTitle => 'Үй-бүлөлүк мүмкүнчүлүк';
@@ -1263,7 +1263,7 @@ class SKy implements S {
   @override String get addAccountTitle => 'Эсеп кошуу';
   @override String get accountNumber => 'Жеке эсеп номери';
   @override String get chooseObject => 'Кайсы объектке';
-  @override String get deleteAccountConfirm => 'Бул эсепти ЭлPayдан алып салабызбы?';
+  @override String get deleteAccountConfirm => 'Бул эсепти ElTolomдөн алып салабызбы?';
   @override String get accountAdded => 'Эсеп туташтырылды';
   @override String get addressTitleLabel => 'Аталышы';
   @override String get newAddress => 'Дарек кошуу';
@@ -1280,7 +1280,7 @@ class SKy implements S {
   @override String get pinEnter => '4 сандан турган код ойлоп табыңыз';
   @override String get pinRepeat => 'Кодду кайталаңыз';
   @override String get pinMismatch => 'Коддор дал келген жок';
-  @override String get devicesLead => 'ЭлPayга кайдан киргенсиз';
+  @override String get devicesLead => 'ElTolomгө кайдан киргенсиз';
   @override String get logoutAllDone => 'Ушул түзмөктөн башка баарынан чыктык';
   @override String get revokeDevice => 'Чыгуу';
   @override String get supportChat => 'Чатка жазуу';
@@ -1289,7 +1289,7 @@ class SKy implements S {
   @override String get deleteAccountLead => 'Аккаунт, эсептер жана тарых өчүрүлөт. Кайтарууга болбойт.';
   @override String get deleteAccountDone => 'Аккаунт өчүрүлдү';
   @override String get tariffsNote => 'Камсыздоочу кабыл алынган төлөмдөн 0,8% төлөйт — бул касса менен кагаз квитанцияларды кармагандан арзан.';
-  @override String get tariffsLead2 => 'Колдонуучу үчүн которуулар акысыз. ЭлPay камсыздоочулардын комиссиясынан жана маркет билеттеринен киреше алат.';
+  @override String get tariffsLead2 => 'Колдонуучу үчүн которуулар акысыз. ElTolom камсыздоочулардын комиссиясынан жана маркет билеттеринен киреше алат.';
   @override String get offer => 'Ачык оферта';
   @override String get myAccounts => 'Туташтырылган эсептер';
   @override String get objectBills => 'объекттеги эсептер';
@@ -1427,7 +1427,7 @@ class SKy implements S {
   @override String get connectedOk => 'Эсеп туташтырылды';
   @override String connectedCount(int n) => '$n эсеп туташтырылды';
   @override String get disconnectAccount => 'Эсепти ажыратуу';
-  @override String get disconnectConfirm => 'Эсепти ЭлPayдан ажыратабызбы? Төлөмдөр тарыхы калат.';
+  @override String get disconnectConfirm => 'Эсепти ElTolomдөн ажыратабызбы? Төлөмдөр тарыхы калат.';
   @override String get disconnected => 'Эсеп ажыратылды';
   @override String get syncOk => 'Эсептөөлөр жаңы';
   @override String get syncPending => 'Эсептөөлөрдү жаңылап жатабыз…';
@@ -1493,7 +1493,7 @@ class SKy implements S {
   @override String get lockForgot => 'Кодду унуттуңузбу? Кайра кирүү';
   @override String get lockForgotLead => 'Код өчүрүлөт, телефон номери аркылуу кайра кирүү керек болот.';
   @override String get lockedOut => 'Код 5 жолу туура эмес терилди — кайра кириңиз';
-  @override String get bioUnlockReason => 'ЭлPayге кирүү';
+  @override String get bioUnlockReason => 'ElTolomгө кирүү';
   @override String get bioUnlockBtn => 'Face ID же манжа изи';
   @override String bioPayReason(String sum) => '$sum сом төлөмдү ырастаңыз';
   @override String get payConfirmPin => 'Төлөө үчүн код-сырсөздү териңиз';
@@ -1503,19 +1503,19 @@ class SKy implements S {
   @override String get cameraDenied => 'Камерага уруксат жок. Телефондун жөндөөлөрүнөн уруксат бериңиз.';
   @override String get cameraNone => 'Бул түзмөктө камера жеткиликсиз';
   @override String get qrNotReceipt => 'Бул квитанциянын QR-коду эмес';
-  @override String get qrUnknownProvider => 'ЭлPayде азырынча жок кызматтын квитанциясы';
+  @override String get qrUnknownProvider => 'ElTolomдө азырынча жок кызматтын квитанциясы';
   @override String get qrBadAccount => 'QRдагы эсеп кызматка туура келбейт — квитанцияны текшериңиз';
   @override String get qrTorch => 'Чырак';
 
   // Обновления приложения
-  @override String get updateForceTitle => 'ЭлPayди жаңыртыңыз';
+  @override String get updateForceTitle => 'ElTolomдү жаңыртыңыз';
   @override String get updateForceLead => 'Бул версия мындан ары колдоого алынбайт: андагы төлөмдөр өтпөй калышы мүмкүн. Жаңыртуу бир мүнөт алат, эсептер жана тарых сакталат.';
   @override String get updateNow => 'Жаңыртуу';
   @override String get updateLater => 'Кийинчерээк';
   @override String updateSoftTitle(String v) => '$v версиясы чыкты';
   @override String whatsNewTitle(String v) => '$v версиясында эмне жаңы';
   @override String get whatsNewOk => 'Түшүнүктүү';
-  @override String get updateNoStore => 'Google Play же App Store ачып, ЭлPayди жаңыртыңыз';
+  @override String get updateNoStore => 'Google Play же App Store ачып, ElTolomдү жаңыртыңыз';
 }
 
 String plural3(int n, String one, String few, String many) {
@@ -1566,7 +1566,7 @@ const Map<String, String> _kyData = {
   "Сайма Телеком": "Сайма Телеком",
   "MegaLine": "MegaLine",
   "Детский сад №14, Ош": "№14 бала бакча, Ош",
-  "Кошелёк ЭлPay": "ЭлPay капчыгы",
+  "Кошелёк ElTolom": "ElTolom капчыгы",
   "Основная карта": "Негизги карта",
   "Дополнительная": "Кошумча",
   "Списание со счёта в банке": "Банктагы эсептен алуу",
@@ -1620,8 +1620,8 @@ const Map<String, String> _kyData = {
   "Октябрь\nуже открыт": "Октябрь\nачылды",
   "Концерт\n3 октября": "Концерт\n3-октябрда",
   "Счёт\nза минуту": "Эсеп\nбир мүнөттө",
-  "ЭлPay": "ЭлPay",
-  "Маркет ЭлPay": "ЭлPay маркети",
+  "ElTolom": "ElTolom",
+  "Маркет ElTolom": "ElTolom маркети",
   "2 ч назад": "2 саат мурун",
   "вчера": "кечээ",
   "2 дня назад": "2 күн мурун",
@@ -1653,14 +1653,14 @@ const Map<String, String> _kyData = {
   "Курманжан Датка: 200–240.\nМасалиева: 40–60.\nНавои: 12–34.\n\nЕсли вашего адреса нет в списке — вода будет как обычно.": "Курманжан Датка: 200–240.\nМасалиев: 40–60.\nНавои: 12–34.\n\nЭгер дарегиңиз тизмеде жок болсо — суу адаттагыдай болот.",
   "Показания за эти часы не начислят. Передавать ничего не нужно — мы пересчитаем сами.": "Бул сааттар үчүн көрсөткүч эсептелбейт. Эч нерсе өткөрүүнүн кереги жок — өзүбүз кайра эсептейбиз.",
   "За свет и воду пеня начинается с 26-го числа: 0,1% за каждый день.\n\nСейчас к оплате 4 919,44 сом по объекту «Дом».": "Жарык менен суу үчүн айып 26сынан башталат: күнүнө 0,1%.\n\nАзыр «Үй» объекти боюнча 4 919,44 сом төлөнүшү керек.",
-  "ЭлPay оплатит сам 25-го числа и пришлёт квитанцию. Выключить можно в любой момент.": "ЭлPay 25инде өзү төлөп, квитанция жөнөтөт. Каалаган убакта өчүрсө болот.",
+  "ElTolom оплатит сам 25-го числа и пришлёт квитанцию. Выключить можно в любой момент.": "ElTolom 25инде өзү төлөп, квитанция жөнөтөт. Каалаган убакта өчүрсө болот.",
   "Сумма за месяц — 3 500 сом. Оплатить можно до 10 октября, квитанция придёт в приложение.": "Айлык сумма — 3 500 сом. 10-октябрга чейин төлөсө болот, квитанция колдонмого келет.",
   "Питание — 2 400 сом.\nУчебные материалы — 700 сом.\nОхрана — 400 сом.": "Тамактануу — 2 400 сом.\nОкуу материалдары — 700 сом.\nКоопсуздук — 400 сом.",
   "Квитанция из истории платежей подходит как подтверждение оплаты: её можно сохранить в PDF.": "Төлөмдөр тарыхындагы квитанция төлөмдүн ырастамасы катары жарайт: аны PDF форматында сактоого болот.",
   "3 октября, 19:00, Ошский драмтеатр.\nБилеты от 800 сом, места свободные.": "3-октябрь, 19:00, Ош драма театры.\nБилеттер 800 сомдон, орундар бош.",
   "Распечатывать ничего не нужно: на входе покажите QR с экрана. Вернуть билет можно за сутки до начала.": "Эч нерсе басып чыгаруунун кереги жок: киришке экрандагы QRди көрсөтүңүз. Билетти башталаардан бир күн мурун кайтарууга болот.",
   "Нажмите на значок услуги на главной, выберите «Подключить счёт» и введите номер с бумажной квитанции.": "Башкы беттеги кызматтын белгисин басып, «Эсепти туташтыруу» дегенди тандап, кагаз квитанциядагы номерди териңиз.",
-  "Начисления будут приходить каждый месяц, а ЭлPay напомнит о сроке и предупредит об отключениях по вашему адресу.": "Эсептөөлөр ай сайын келип турат, ЭлPay мөөнөттү эскертет жана дарегиңиздеги өчүрүүлөр жөнүндө алдын ала кабарлайт.",
+  "Начисления будут приходить каждый месяц, а ElTolom напомнит о сроке и предупредит об отключениях по вашему адресу.": "Эсептөөлөр ай сайын келип турат, ElTolom мөөнөттү эскертет жана дарегиңиздеги өчүрүүлөр жөнүндө алдын ала кабарлайт.",
   "Добавьте супруга или родителей в семейный доступ — они увидят начисления и смогут оплатить со своей карты.": "Жубайыңызды же ата-энеңизди үй-бүлөлүк мүмкүнчүлүккө кошуңуз — алар эсептөөлөрдү көрүп, өз картасынан төлөй алышат.",
   "Март": "Март",
 

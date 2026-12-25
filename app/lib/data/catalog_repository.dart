@@ -2,7 +2,7 @@ import '../core/cache/local_store.dart';
 import '../core/clock.dart';
 import '../core/logger.dart';
 import '../core/result.dart';
-import 'api/elpay_api.dart';
+import 'api/eltolom_api.dart';
 import 'models.dart';
 
 // Тип каталога объявлен в моделях (иначе demo_data и репозиторий импортировали
@@ -14,7 +14,7 @@ export 'models.dart' show Catalog;
 /// Снимает последний блокер подмены реализации «одной строкой»: до этого
 /// `Demo.*` импортировали напрямую пять экранов в features/payments, и никакая
 /// замена источника на них не влияла. Теперь каталог приходит оттуда же,
-/// откуда начисления и счета, — из репозитория поверх [ElPayApi].
+/// откуда начисления и счета, — из репозитория поверх [ElTolomApi].
 abstract class CatalogRepository {
   /// Каталог почти не меняется, поэтому кэш читается СИНХРОННО — это
   /// позволяет шторкам (pay_sheet, method_picker) не переписываться на async.
@@ -49,10 +49,10 @@ class DefaultCatalogRepository implements CatalogRepository {
     _source = source ?? () => api.catalog(locale: locale);
   }
 
-  /// Источник данных: [ElPayApi.catalog] — в бою `GET /catalog?locale=`,
-  /// в демо тот же `Demo.catalog` из [MockElPayApi]. Параметр `source`
+  /// Источник данных: [ElTolomApi.catalog] — в бою `GET /catalog?locale=`,
+  /// в демо тот же `Demo.catalog` из [MockElTolomApi]. Параметр `source`
   /// конструктора остаётся швом для тестов.
-  final ElPayApi api;
+  final ElTolomApi api;
 
   final LocalStore store;
 

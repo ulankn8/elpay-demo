@@ -1,4 +1,4 @@
-# Выпуск ЭлPay в App Store и Google Play
+# Выпуск ElTolom в App Store и Google Play
 
 Что уже сделано в коде и что остаётся сделать владельцу: ключи, аккаунты
 магазинов, Firebase. Секреты в репозиторий не попадают никогда.
@@ -10,8 +10,8 @@ Google Play принимает только сборку, подписанную
 обращения в поддержку Google, поэтому файл и пароли храните в двух местах.
 
 ```bash
-keytool -genkey -v -keystore ~/elpay-upload.jks -keyalg RSA -keysize 2048 \
-  -validity 10000 -alias elpay
+keytool -genkey -v -keystore ~/eltolom-upload.jks -keyalg RSA -keysize 2048 \
+  -validity 10000 -alias eltolom
 ```
 
 Рядом с `android/` (то есть в `app/android/key.properties`) создайте файл:
@@ -19,8 +19,8 @@ keytool -genkey -v -keystore ~/elpay-upload.jks -keyalg RSA -keysize 2048 \
 ```properties
 storePassword=<пароль хранилища>
 keyPassword=<пароль ключа>
-keyAlias=elpay
-storeFile=/home/<вы>/elpay-upload.jks
+keyAlias=eltolom
+storeFile=/home/<вы>/eltolom-upload.jks
 ```
 
 `key.properties` и `*.jks` уже в `.gitignore`. Без этого файла релиз подписывается
@@ -35,7 +35,7 @@ storeFile=/home/<вы>/elpay-upload.jks
 ```bash
 cd app
 flutter build appbundle --release \
-  --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
+  --dart-define=API_BASE_URL="$API_BASE_URL" \
   --dart-define=USE_MOCK=false \
   --dart-define=PAYMENTS_ENABLED=true \
   --dart-define=REAL_AUTH_ENABLED=true
@@ -45,13 +45,18 @@ flutter build apk --release          # APK для установки напря�
 flutter build ipa --release ...      # iOS, только на Mac с Xcode
 ```
 
+`$API_BASE_URL` — переменная оболочки с адресом вашего боевого сервера, её задают
+перед сборкой. Значения по умолчанию в коде нет намеренно: с `USE_MOCK=false` и без
+адреса сборка останавливается с ошибкой, чтобы данные жителей не ушли на чужой
+сервер. Демо (без флагов) адреса не требует.
+
 Номер версии — строка `version:` в `pubspec.yaml` (`1.0.0+1`: число после `+`
 растёт с каждой загрузкой в магазин).
 
 ## 3. iOS
 
 Нужны Mac с Xcode, аккаунт Apple Developer ($99 в год) и Bundle ID
-`kg.elbagar.elpay`. В Xcode (`ios/Runner.xcworkspace`) → Runner → Signing:
+`kg.eltolom.app`. В Xcode (`ios/Runner.xcworkspace`) → Runner → Signing:
 выбрать команду. Для push добавить capability **Push Notifications** и
 **Background Modes → Remote notifications**.
 
@@ -68,7 +73,7 @@ flutter build ipa --release ...      # iOS, только на Mac с Xcode
 Чтобы включить:
 
 1. Создать проект в [Firebase Console](https://console.firebase.google.com),
-   добавить приложения Android (`kg.elbagar.elpay`) и iOS (тот же Bundle ID).
+   добавить приложения Android (`kg.eltolom.app`) и iOS (тот же Bundle ID).
 2. Для iOS загрузить в Firebase ключ APNs (Apple Developer → Keys).
 3. В `app/`: `dart pub global activate flutterfire_cli && flutterfire configure` —
    создаст `lib/firebase_options.dart` и файлы конфигурации платформ.
@@ -115,7 +120,7 @@ https://ulankn8.github.io/elpay-demo/app-version.json. Адрес меняетс
 {
   "latest": "1.1.0",
   "minSupported": "1.0.0",
-  "stores": {"android": "https://play.google.com/store/apps/details?id=kg.elbagar.elpay",
+  "stores": {"android": "https://play.google.com/store/apps/details?id=kg.eltolom.app",
              "ios": "https://apps.apple.com/kg/app/…"},
   "releases": [{"version": "1.1.0", "notes": {"ru": ["…"], "ky": ["…"]}}]
 }
@@ -124,7 +129,7 @@ https://ulankn8.github.io/elpay-demo/app-version.json. Адрес меняетс
 | Что в файле | Что видит человек |
 |---|---|
 | его версия ниже `latest` | плашка «Доступна версия 1.1.0» со списком изменений; «Позже» убирает её до следующей версии |
-| его версия ниже `minSupported` | экран «Обновите ЭлPay» — дальше приложение не пускает, даже без интернета (файл сохраняется) |
+| его версия ниже `minSupported` | экран «Обновите ElTolom» — дальше приложение не пускает, даже без интернета (файл сохраняется) |
 | он только что обновился | один раз карточка «Что нового в версии 1.1.0» |
 
 Кнопка «Обновить» на Android ставит обновление прямо в приложении через

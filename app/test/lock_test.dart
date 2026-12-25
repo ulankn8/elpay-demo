@@ -1,7 +1,7 @@
-import 'package:elpay/core/device_auth.dart';
-import 'package:elpay/core/prefs.dart';
-import 'package:elpay/features/auth/lock_screen.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/device_auth.dart';
+import 'package:eltolom/core/prefs.dart';
+import 'package:eltolom/features/auth/lock_screen.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

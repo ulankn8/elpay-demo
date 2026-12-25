@@ -1,6 +1,6 @@
-import 'package:elpay/data/demo_data.dart';
-import 'package:elpay/data/qr_receipt.dart';
-import 'package:elpay/features/payments/qr_page.dart' show sampleReceiptQr;
+import 'package:eltolom/data/demo_data.dart';
+import 'package:eltolom/data/qr_receipt.dart';
+import 'package:eltolom/features/payments/qr_page.dart' show sampleReceiptQr;
 import 'package:flutter_test/flutter_test.dart';
 
 /// QR с бумажной квитанции: поставщик находится по id, ИНН или названию,
@@ -22,16 +22,21 @@ void main() {
     expect(r.amount, 164);
   });
 
-  test('ссылка ЭлPay: elpay:// и https://elpay.kg/pay', () {
-    final a = parseReceiptQr('elpay://pay?provider=p-water&account=31-01187&amount=205', catalog).receipt!;
+  test('ссылка ElTolom: eltolom://pay', () {
+    final a = parseReceiptQr('eltolom://pay?provider=p-water&account=31-01187&amount=205', catalog).receipt!;
     expect((a.provider.id, a.account, a.amount), ('p-water', '31-01187', 205));
-    final b = parseReceiptQr('https://elpay.kg/pay?p=p-water&a=3101187', catalog).receipt!;
+    final b = parseReceiptQr('eltolom://pay?p=p-water&a=3101187', catalog).receipt!;
     expect((b.account, b.amount), ('31-01187', null), reason: 'без суммы — сумму введёт житель');
   });
 
   test('реквизиты текстом: ИНН и лицевой счёт', () {
     final r = parseReceiptQr('МП Ошводоканал ИНН 02212199410063\nЛицевой счёт: 31-01187\nСумма: 205,00', catalog).receipt!;
     expect((r.provider.id, r.account, r.amount), ('p-water', '31-01187', 205));
+  });
+
+  test('платёжная ссылка с чужого сайта — не наша квитанция', () {
+    expect(parseReceiptQr('https://example.com/pay?provider=p-water&account=31-01187&amount=205', catalog).problem,
+        QrProblem.notReceipt);
   });
 
   test('чужой QR — не квитанция', () {

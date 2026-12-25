@@ -211,8 +211,8 @@ GoRouter buildRouter(Ref ref) {
 
 final routerProvider = Provider<GoRouter>(buildRouter);
 
-class ElPayApp extends ConsumerWidget {
-  const ElPayApp({super.key});
+class ElTolomApp extends ConsumerWidget {
+  const ElTolomApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -230,7 +230,7 @@ class ElPayApp extends ConsumerWidget {
       if (link != null && link.startsWith('/')) router.push(link);
     });
     return MaterialApp.router(
-      title: 'ЭлPay',
+      title: 'ElTolom',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

@@ -42,8 +42,9 @@ class QrParse {
 /// поэтому все форматы проверяются обычными юнит-тестами.
 ///
 /// Понимает три вида:
-/// 1. ссылку ЭлPay: `elpay://pay?provider=p-water&account=31-01187&amount=205`
-///    (то же с `https://elpay.kg/pay?...`) — её печатают службы, подключённые к ЭлPay;
+/// 1. ссылку ElTolom: `eltolom://pay?provider=p-water&account=31-01187&amount=205`
+///    — её печатают службы, подключённые к ElTolom. Веб-ссылка (https) появится
+///    вместе со своим доменом: чужому адресу верить нельзя;
 /// 2. платёжную строку «ST00012|Name=…|PayeeINN=…|PersAcc=…|Sum=20500»,
 ///    которую формирует 1С (сумма — в тыйынах);
 /// 3. любой текст с ИНН поставщика и лицевым счётом — на случай, если
@@ -83,9 +84,7 @@ class _Fields {
 _Fields? _linkFields(String text) {
   final uri = Uri.tryParse(text);
   if (uri == null) return null;
-  final isElpay = uri.scheme == 'elpay' ||
-      ((uri.scheme == 'https' || uri.scheme == 'http') && uri.host.endsWith('elpay.kg') && uri.path.startsWith('/pay'));
-  if (!isElpay) return null;
+  if (uri.scheme != 'eltolom') return null;
   final q = uri.queryParameters;
   return _Fields(
     providerId: q['provider'] ?? q['p'],

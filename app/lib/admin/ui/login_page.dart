@@ -7,7 +7,7 @@ import '../data/models.dart';
 import '../state/admin_state.dart';
 import 'kit.dart';
 
-/// Вход: рабочая почта → код из письма. Регистрации нет — доступ выдаёт ЭлPay.
+/// Вход: рабочая почта → код из письма. Регистрации нет — доступ выдаёт ElTolom.
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
   @override
@@ -138,7 +138,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           const SizedBox(height: 18),
           const Divider(),
           const SizedBox(height: 12),
-          const Text('Нет доступа? Напишите менеджеру ЭлPay: Азамат Кадыров, a.kadyrov@elpay.kg', style: T.sub),
+          const Text('Нет доступа? Напишите менеджеру ElTolom: Азамат Кадыров, a.kadyrov@eltolom.example', style: T.sub),
           const SizedBox(height: 16),
           const Text('ДЕМО-ВХОД', style: T.th),
           const SizedBox(height: 8),
@@ -148,7 +148,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             children: [
               ActionChip(label: const Text('Жыпар · Ошводоканал'), onPressed: () => _demo('jypar@oshvodokanal.kg')),
               ActionChip(label: const Text('Нургуль · первый вход'), onPressed: () => _demo('nurgul@oshvodokanal.kg')),
-              ActionChip(label: const Text('Админ ЭлPay'), onPressed: () => _demo('a.kadyrov@elpay.kg')),
+              ActionChip(label: const Text('Админ ElTolom'), onPressed: () => _demo('a.kadyrov@eltolom.example')),
             ],
           ),
         ],
@@ -167,14 +167,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               alignment: Alignment.center,
               decoration: BoxDecoration(color: Brand.primary, borderRadius: BorderRadius.circular(12)),
               child: const Text(
-                'Эл',
+                'El',
                 style: TextStyle(fontWeight: FontWeight.w700, color: Brand.onPrimary, fontSize: 18),
               ),
             ),
             const SizedBox(width: 12),
-            const Text(
-              'ЭлPay · Кабинет службы',
-              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+            const Flexible(
+              child: Text(
+                'ElTolom · Кабинет службы',
+                style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

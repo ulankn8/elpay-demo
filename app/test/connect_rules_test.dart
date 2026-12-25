@@ -1,10 +1,10 @@
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/core/logger.dart';
-import 'package:elpay/core/service_cat.dart';
-import 'package:elpay/data/connect_rules.dart';
-import 'package:elpay/data/demo_data.dart';
-import 'package:elpay/data/models.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/core/logger.dart';
+import 'package:eltolom/core/service_cat.dart';
+import 'package:eltolom/data/connect_rules.dart';
+import 'package:eltolom/data/demo_data.dart';
+import 'package:eltolom/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';

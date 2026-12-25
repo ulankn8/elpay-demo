@@ -1,9 +1,9 @@
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/data/accounts_repository.dart';
-import 'package:elpay/data/models.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/data/accounts_repository.dart';
+import 'package:eltolom/data/models.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';
@@ -123,7 +123,7 @@ void main() {
       await env.accounts.connect(candidateId: 'reg-gas-1', objectId: 'o1');
       expect(env.outbox.length, 1);
 
-      // Наблюдатель включается одной строкой в ElPayApp.build — до него
+      // Наблюдатель включается одной строкой в ElTolomApp.build — до него
       // flushOutbox() не звал НИКТО, и подключение из офлайна пропадало
       // навсегда. Подписка, а не read: без живого слушателя Riverpod
       // закрывает провайдер сразу после чтения, и наблюдать становится

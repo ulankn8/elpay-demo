@@ -126,7 +126,7 @@ class AdminApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    title: 'Кабинет служб ЭлPay',
+    title: 'Кабинет служб ElTolom',
     debugShowCheckedModeBanner: false,
     theme: adminTheme(),
     locale: const Locale('ru'),

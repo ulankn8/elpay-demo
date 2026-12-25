@@ -1,5 +1,5 @@
-import 'package:elpay/admin/data/models.dart';
-import 'package:elpay/admin/data/seed.dart';
+import 'package:eltolom/admin/data/models.dart';
+import 'package:eltolom/admin/data/seed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Итоги демо-реестра обязаны совпадать с концептом до сома: концепт уже
@@ -41,9 +41,9 @@ void main() {
     expect(SeedTotals.subscribers - paid.length, SeedTotals.unpaid);
   });
 
-  test('каналы: ЭлPay 912 450, касса 341 280, банки 233 580', () {
+  test('каналы: ElTolom 912 450, касса 341 280, банки 233 580', () {
     double by(Channel c) => sum(seed.payments.where((p) => p.channel == c).map((p) => p.amount));
-    expect(by(Channel.elpay), SeedTotals.viaElpay);
+    expect(by(Channel.eltolom), SeedTotals.viaEltolom);
     expect(by(Channel.cashier), SeedTotals.viaCashier);
     expect(by(Channel.bank), SeedTotals.viaBank);
   });

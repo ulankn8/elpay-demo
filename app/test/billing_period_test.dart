@@ -1,5 +1,5 @@
-import 'package:elpay/core/billing_period.dart';
-import 'package:elpay/core/l10n/s.dart';
+import 'package:eltolom/core/billing_period.dart';
+import 'package:eltolom/core/l10n/s.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Период из строки источника: сравнение, кварталы и подпись на языке интерфейса.

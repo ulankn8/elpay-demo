@@ -271,7 +271,7 @@ class AdminStore {
     final s = staffByEmail(email);
     if (s == null) {
       return const Fail(AppFailure(FailureKind.auth,
-          message: 'У этой почты нет доступа к кабинету. Доступ выдаёт менеджер ЭлPay.', field: 'email'));
+          message: 'У этой почты нет доступа к кабинету. Доступ выдаёт менеджер ElTolom.', field: 'email'));
     }
     return Ok(s);
   }
@@ -521,7 +521,7 @@ class AdminStore {
         final h = stableHash('$account/${p.key}');
         at = DateTime(p.next.year, p.next.month, 3 + h % 20, 9 + h % 11, h % 60);
         final s = _subs[account];
-        how = s?.inApp == true && s!.inAppSince!.isBefore(at) ? 'ЭлPay · ${h % 2 == 0 ? 'Visa' : 'Элкарт'}' : (h % 3 == 0 ? 'Банк · MBANK' : 'Касса службы');
+        how = s?.inApp == true && s!.inAppSince!.isBefore(at) ? 'ElTolom · ${h % 2 == 0 ? 'Visa' : 'Элкарт'}' : (h % 3 == 0 ? 'Банк · MBANK' : 'Касса службы');
       }
       if (charged > 0 || paid > 0) rows.add(HistoryRow(period: p, charged: charged, paid: paid, paidAt: at, how: how));
     }
@@ -534,7 +534,7 @@ class AdminStore {
         if (account == '31-00562')
           AuditEntry(at: DateTime(2026, 10, 1, 9, 42), who: 'Жыпар Турсунова', action: 'Обновлён из импорта abonenty_2026-10-01.csv: жильцов 4 → 5'),
         if (account == '31-00562')
-          AuditEntry(at: DateTime(2026, 9, 3, 19, 12), who: 'Житель', action: 'Подключила счёт в приложении ЭлPay'),
+          AuditEntry(at: DateTime(2026, 9, 3, 19, 12), who: 'Житель', action: 'Подключила счёт в приложении ElTolom'),
       ];
 
   /// Следующий свободный лицевой на участке: 31-02261.
@@ -954,7 +954,7 @@ class AdminStore {
     if (u.orgId == ovkId) {
       _extraPayments.add(Payment(
         id: 'p-bound-${u.id}', account: account, amount: u.amount, at: u.at, period: openPeriod,
-        channel: Channel.elpay, method: u.method, receipt: u.receipt,
+        channel: Channel.eltolom, method: u.method, receipt: u.receipt,
       ));
       await _save(AdminKeys.extraPayments, [for (final p in _extraPayments) p.toJson()]);
     }

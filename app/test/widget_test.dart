@@ -1,11 +1,11 @@
-import 'package:elpay/app.dart';
+import 'package:eltolom/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';
 import 'support/widget_harness.dart';
 
-/// Первый запуск: приложение целиком, от `ElPayApp` и маршрутизатора.
+/// Первый запуск: приложение целиком, от `ElTolomApp` и маршрутизатора.
 ///
 /// Стенд (`makeEnv`) вместо ручной сборки SharedPreferences и хранилища:
 /// часы фиксированные, демо-бэкенд без задержки, сессии нет — ровно то,
@@ -25,7 +25,7 @@ void main() {
         // Без session: пользователь ещё не входил, и redirect обязан
         // увести его на приветствие с любого маршрута.
         overrides: await env.overrides(),
-        child: const ElPayApp(),
+        child: const ElTolomApp(),
       ),
     );
     await settleData(tester);
@@ -50,7 +50,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: await env.overrides(),
-        child: const ElPayApp(),
+        child: const ElTolomApp(),
       ),
     );
     await settleData(tester);
@@ -73,7 +73,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: await env.overrides(),
-          child: const ElPayApp(),
+          child: const ElTolomApp(),
         ),
       );
       await settleData(tester);

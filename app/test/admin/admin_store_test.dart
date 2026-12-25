@@ -1,13 +1,13 @@
-import 'package:elpay/admin/data/admin_store.dart';
-import 'package:elpay/admin/data/csv.dart';
-import 'package:elpay/admin/data/import_engine.dart';
-import 'package:elpay/admin/data/mapping.dart';
-import 'package:elpay/admin/data/models.dart';
-import 'package:elpay/admin/data/registry.dart';
-import 'package:elpay/admin/data/seed.dart';
-import 'package:elpay/admin/data/text_codec.dart';
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/clock.dart';
+import 'package:eltolom/admin/data/admin_store.dart';
+import 'package:eltolom/admin/data/csv.dart';
+import 'package:eltolom/admin/data/import_engine.dart';
+import 'package:eltolom/admin/data/mapping.dart';
+import 'package:eltolom/admin/data/models.dart';
+import 'package:eltolom/admin/data/registry.dart';
+import 'package:eltolom/admin/data/seed.dart';
+import 'package:eltolom/admin/data/text_codec.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Генератор дорогой — собираем один раз на файл.
@@ -31,7 +31,7 @@ void main() {
     expect(d.paid, 1487310);
     expect((d.paidFull, d.partial, d.unpaid), (7806, 642, 4032));
     expect(d.inApp, 3914);
-    expect(d.byChannel[Channel.elpay], 912450);
+    expect(d.byChannel[Channel.eltolom], 912450);
     expect(d.debtors, 1905);
     expect(d.debt, 418270);
   });
@@ -156,7 +156,7 @@ void main() {
 
   test('платёж без сопоставления: подсказка с причинами и привязка', () async {
     final s = open();
-    await s.signIn('a.kadyrov@elpay.kg', '4815');
+    await s.signIn('a.kadyrov@eltolom.example', '4815');
     expect(s.isAdmin, isTrue);
     final u = s.unmatched().firstWhere((x) => x.entered == '31-0562');
     final hint = s.hintFor(u)!;

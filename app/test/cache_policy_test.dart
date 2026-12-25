@@ -1,9 +1,9 @@
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/clock.dart';
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/logger.dart';
-import 'package:elpay/data/cache_policy.dart';
-import 'package:elpay/data/models.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/clock.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/logger.dart';
+import 'package:eltolom/data/cache_policy.dart';
+import 'package:eltolom/data/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';

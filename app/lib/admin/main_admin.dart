@@ -9,7 +9,7 @@ import 'data/admin_store.dart';
 import 'state/admin_state.dart';
 import 'ui/admin_app.dart';
 
-/// Кабинет служб ЭлPay — отдельная точка входа того же пакета:
+/// Кабинет служб ElTolom — отдельная точка входа того же пакета:
 ///   flutter run -d chrome -t lib/admin/main_admin.dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +19,7 @@ Future<void> main() async {
   }
   // Своя приставка ключей: кабинет и мобильное приложение открываются с
   // одного адреса GitHub Pages и иначе делили бы localStorage.
-  SharedPreferences.setPrefix('elpay_admin.');
+  SharedPreferences.setPrefix('eltolom_admin.');
   final store = AdminStore(store: await PrefsLocalStore.open());
   runApp(ProviderScope(
     overrides: [adminStoreProvider.overrideWithValue(store)],

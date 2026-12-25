@@ -1,9 +1,9 @@
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/data/api/elpay_api.dart';
-import 'package:elpay/data/models.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/data/api/eltolom_api.dart';
+import 'package:eltolom/data/models.dart';
 
-/// Прослойка над [ElPayApi]: считает обращения и умеет уронить любой метод.
+/// Прослойка над [ElTolomApi]: считает обращения и умеет уронить любой метод.
 ///
 /// Нужна там, где демо-бэкенд не подходит именно потому, что он честный:
 ///
@@ -18,11 +18,11 @@ import 'package:elpay/data/models.dart';
 /// Это не замена `FakeAccountsRepository`: фейк подменяет репозиторий и
 /// проверяет оркестрацию выше, а эта прослойка оставляет боевой репозиторий
 /// на месте и проверяет ЕГО — политику кэша, пометки статусов и очередь.
-class ProbeElPayApi implements ElPayApi {
-  ProbeElPayApi(this.inner);
+class ProbeElTolomApi implements ElTolomApi {
+  ProbeElTolomApi(this.inner);
 
   /// Кому передаём вызовы, когда не велено падать.
-  final ElPayApi inner;
+  final ElTolomApi inner;
 
   /// Метод → сколько раз его позвали.
   final Map<String, int> calls = {};
