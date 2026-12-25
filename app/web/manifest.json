@@ -1,11 +1,11 @@
 {
-    "name": "ЭлPay",
-    "short_name": "ЭлPay",
+    "name": "ElTolom",
+    "short_name": "ElTolom",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F4F6F5",
     "theme_color": "#1FB886",
-    "description": "ЭлPay — коммунальные платежи, садик и школа, билеты",
+    "description": "ElTolom — коммунальные платежи, садик и школа, билеты",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

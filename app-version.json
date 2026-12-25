@@ -2,7 +2,7 @@
   "latest": "1.0.0",
   "minSupported": "1.0.0",
   "stores": {
-    "android": "https://play.google.com/store/apps/details?id=kg.elbagar.elpay",
+    "android": "https://play.google.com/store/apps/details?id=kg.eltolom.app",
     "ios": ""
   },
   "releases": [

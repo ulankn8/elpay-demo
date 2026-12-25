@@ -88,7 +88,7 @@ class _TicketCard extends ConsumerWidget {
                 border: Border.all(color: c.line),
               ),
               child: QrImageView(
-                data: 'ELPAY:TICKET:${ticket.code}:${ticket.eventId}',
+                data: 'ELTOLOM:TICKET:${ticket.code}:${ticket.eventId}',
                 size: 168,
                 padding: EdgeInsets.zero,
                 backgroundColor: Colors.white,

@@ -1,20 +1,20 @@
 import 'dart:convert';
 
-import 'package:elpay/core/analytics.dart';
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/clock.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/core/logger.dart';
-import 'package:elpay/core/net/connectivity.dart';
-import 'package:elpay/core/net/outbox.dart';
-import 'package:elpay/core/prefs.dart';
-import 'package:elpay/data/accounts_repository.dart';
-import 'package:elpay/data/api/mock_api.dart';
-import 'package:elpay/data/bills_repository.dart';
-import 'package:elpay/data/catalog_repository.dart';
-import 'package:elpay/data/models.dart';
-import 'package:elpay/data/payments_repository.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/analytics.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/clock.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/core/logger.dart';
+import 'package:eltolom/core/net/connectivity.dart';
+import 'package:eltolom/core/net/outbox.dart';
+import 'package:eltolom/core/prefs.dart';
+import 'package:eltolom/data/accounts_repository.dart';
+import 'package:eltolom/data/api/mock_api.dart';
+import 'package:eltolom/data/bills_repository.dart';
+import 'package:eltolom/data/catalog_repository.dart';
+import 'package:eltolom/data/models.dart';
+import 'package:eltolom/data/payments_repository.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Тип Override лежит в отдельной точке входа riverpod 3 и из
 // flutter_riverpod.dart не видно — иначе список подмен не типизировать.
@@ -78,7 +78,7 @@ class TestEnv {
   /// можно писать буквами, а не сверять регулярным выражением.
   final SeqIdGen ids;
 
-  final MockElPayApi api;
+  final MockElTolomApi api;
   final Outbox outbox;
 
   final DefaultAccountsRepository accounts;
@@ -214,7 +214,7 @@ TestEnv makeEnv({
   final net = ManualConnectivity(online: online);
   final ids = SeqIdGen();
 
-  final api = MockElPayApi(
+  final api = MockElTolomApi(
     store: memory,
     connectivity: net,
     clock: clock.call,

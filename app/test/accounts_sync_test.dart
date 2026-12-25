@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/clock.dart';
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/core/net/connectivity.dart';
-import 'package:elpay/core/net/outbox.dart';
-import 'package:elpay/data/accounts_repository.dart';
-import 'package:elpay/data/api/elpay_api.dart';
-import 'package:elpay/data/api/mock_api.dart';
-import 'package:elpay/data/models.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/clock.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/core/net/connectivity.dart';
+import 'package:eltolom/core/net/outbox.dart';
+import 'package:eltolom/data/accounts_repository.dart';
+import 'package:eltolom/data/api/eltolom_api.dart';
+import 'package:eltolom/data/api/mock_api.dart';
+import 'package:eltolom/data/models.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';
@@ -21,17 +21,17 @@ import 'support/probe_api.dart';
 /// Здесь проверяется то, что демо-бэкендом не проверить, потому что он
 /// честный: отказ источника при живой сети, частичный отказ по ИЗВЕСТНОМУ
 /// счёту и повторный поход в сеть по истечении TTL. Для этого между
-/// репозиторием и демо-бэкендом стоит [ProbeElPayApi] — он считает
+/// репозиторием и демо-бэкендом стоит [ProbeElTolomApi] — он считает
 /// обращения и умеет уронить один метод.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   /// Боевой репозиторий поверх демо-бэкенда, но с прослойкой-счётчиком.
   /// Хранилище, часы и сеть — те же швы, что в [makeEnv]; стенд целиком
-  /// не берём, потому что ему нужен неподменённый `MockElPayApi`.
+  /// не берём, потому что ему нужен неподменённый `MockElTolomApi`.
   ({
     DefaultAccountsRepository repo,
-    ProbeElPayApi probe,
+    ProbeElTolomApi probe,
     MemoryLocalStore store,
     MovableClock clock,
     ManualConnectivity net,
@@ -40,7 +40,7 @@ void main() {
     store ??= MemoryLocalStore();
     final clock = MovableClock(testNow);
     final net = ManualConnectivity();
-    final probe = ProbeElPayApi(MockElPayApi(
+    final probe = ProbeElTolomApi(MockElTolomApi(
       store: store,
       connectivity: net,
       clock: clock.call,

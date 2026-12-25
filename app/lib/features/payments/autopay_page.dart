@@ -10,7 +10,7 @@ import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../bills/bill_row.dart';
 
-/// Автоплатежи: какие счета ЭлPay оплачивает сам 25-го числа.
+/// Автоплатежи: какие счета ElTolom оплачивает сам 25-го числа.
 class AutopayPage extends ConsumerWidget {
   const AutopayPage({super.key});
 

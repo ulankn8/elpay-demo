@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/update_platform.dart';
-import 'package:elpay/data/app_update.dart';
-import 'package:elpay/data/update_repository.dart';
-import 'package:elpay/features/update/update_gate.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/update_platform.dart';
+import 'package:eltolom/data/app_update.dart';
+import 'package:eltolom/data/update_repository.dart';
+import 'package:eltolom/features/update/update_gate.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +23,7 @@ void main() {
   UpdateManifest manifest({String latest = '1.2.0', String min = '1.0.0'}) => UpdateManifest.fromJson({
         'latest': latest,
         'minSupported': min,
-        'stores': {'android': 'https://play.google.com/store/apps/details?id=kg.elbagar.elpay', 'ios': ''},
+        'stores': {'android': 'https://play.google.com/store/apps/details?id=kg.eltolom.app', 'ios': ''},
         'releases': [
           {
             'version': latest,
@@ -127,7 +127,7 @@ void main() {
       await tester.tap(find.text('Обновить'));
       await tester.pumpAndSettle();
       expect(platform.playImmediate, isTrue, reason: 'на Android — сразу через Google Play');
-      expect(platform.opened, ['https://play.google.com/store/apps/details?id=kg.elbagar.elpay']);
+      expect(platform.opened, ['https://play.google.com/store/apps/details?id=kg.eltolom.app']);
     });
 
     testWidgets('новая версия — плашка с изменениями, «Позже» убирает её', (tester) async {

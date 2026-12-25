@@ -1,7 +1,7 @@
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/core/logger.dart';
-import 'package:elpay/core/net/outbox.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/core/logger.dart';
+import 'package:eltolom/core/net/outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';

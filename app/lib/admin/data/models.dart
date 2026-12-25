@@ -2,7 +2,7 @@
 /// разбирают и собирают тесты без виджетов.
 library;
 
-/// Служба, подключённая к ЭлPay: водоканал, электросеть, садик…
+/// Служба, подключённая к ElTolom: водоканал, электросеть, садик…
 enum OrgStatus { active, onboarding }
 
 class Org {
@@ -34,7 +34,7 @@ class Org {
   /// Сколько шагов подключения из пяти пройдено.
   final int onboardingStep;
 
-  /// Сводка для админа ЭлPay. У демо-службы (Ошводоканал) считается по
+  /// Сводка для админа ElTolom. У демо-службы (Ошводоканал) считается по
   /// реестру, у остальных служб пилота — витринные значения.
   final int subscribers;
   final double inAppShare, paidShare;
@@ -119,7 +119,7 @@ class Org {
       );
 }
 
-/// Сотрудник службы или администратор ЭлPay.
+/// Сотрудник службы или администратор ElTolom.
 enum Role { staff, admin }
 
 class Staff {
@@ -206,7 +206,7 @@ class Subscriber {
   /// Сколько человек прописано — по ним считается начисление по норме.
   final int residents;
 
-  /// Когда житель подключил этот счёт в приложении ЭлPay; null — не подключал.
+  /// Когда житель подключил этот счёт в приложении ElTolom; null — не подключал.
   final DateTime? inAppSince;
 
   /// Начисление по счётчику, а не по норме на человека.
@@ -354,7 +354,7 @@ class Charge {
 }
 
 /// Как пришли деньги.
-enum Channel { elpay, cashier, bank }
+enum Channel { eltolom, cashier, bank }
 
 /// Платёж от жителя.
 class Payment {
@@ -392,7 +392,7 @@ class Payment {
         amount: (j['s'] as num).toDouble(),
         at: DateTime.parse(j['t'] as String),
         period: Period.parse(j['p'] as String),
-        channel: Channel.values.firstWhere((c) => c.name == j['ch'], orElse: () => Channel.elpay),
+        channel: Channel.values.firstWhere((c) => c.name == j['ch'], orElse: () => Channel.eltolom),
         method: j['m'] as String? ?? '',
         receipt: j['r'] as String? ?? '',
       );

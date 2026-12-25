@@ -61,7 +61,7 @@ class LocalDeviceAuth implements DeviceAuth {
   Future<DeviceAuthResult> authenticate(String reason) async {
     try {
       // biometricOnly: системный код устройства здесь не заменяет код-пароль
-      // ЭлPay — его знает любой, кому дали разблокировать телефон.
+      // ElTolom — его знает любой, кому дали разблокировать телефон.
       final ok = await _auth.authenticate(localizedReason: reason, biometricOnly: true);
       return ok ? DeviceAuthResult.ok : DeviceAuthResult.cancelled;
     } on LocalAuthException catch (e) {

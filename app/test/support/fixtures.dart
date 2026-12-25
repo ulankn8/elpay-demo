@@ -1,4 +1,4 @@
-import 'package:elpay/data/models.dart';
+import 'package:eltolom/data/models.dart';
 
 import 'env.dart';
 

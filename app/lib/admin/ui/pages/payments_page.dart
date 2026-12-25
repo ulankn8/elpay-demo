@@ -81,7 +81,7 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
             children: [
               kpi('Оплачено за ${monthsNom[d.period.month - 1]}', d.paid, note: '${nf(s.payments.where((p) => p.period == d.period).length)} платежей'),
               const SizedBox(width: 12),
-              kpi('Через ЭлPay', d.byChannel[Channel.elpay]!, note: d.paid == 0 ? null : pct(d.byChannel[Channel.elpay]! / d.paid)),
+              kpi('Через ElTolom', d.byChannel[Channel.eltolom]!, note: d.paid == 0 ? null : pct(d.byChannel[Channel.eltolom]! / d.paid)),
               const SizedBox(width: 12),
               kpi('Касса службы', d.byChannel[Channel.cashier]!),
               const SizedBox(width: 12),
@@ -195,7 +195,7 @@ class _PaymentsPageState extends ConsumerState<PaymentsPage> {
         Note(
           icon: Icons.shield_outlined,
           child: Text(
-            '${nf(s.unmatched().where((u) => u.orgId == s.demoOrg.id && u.state == UnmatchedState.open).length)} платежа не удалось сопоставить с лицевым — их разбирает ЭлPay, деньги не потеряются. После привязки они появятся здесь и в реестре.',
+            '${nf(s.unmatched().where((u) => u.orgId == s.demoOrg.id && u.state == UnmatchedState.open).length)} платежа не удалось сопоставить с лицевым — их разбирает ElTolom, деньги не потеряются. После привязки они появятся здесь и в реестре.',
           ),
         ),
       ],

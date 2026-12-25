@@ -1,13 +1,13 @@
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/data/bills_repository.dart';
-import 'package:elpay/data/connect_rules.dart';
-import 'package:elpay/data/models.dart';
-import 'package:elpay/features/accounts/charges_preview.dart';
-import 'package:elpay/features/accounts/connect_args.dart';
-import 'package:elpay/features/accounts/connect_page.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/data/bills_repository.dart';
+import 'package:eltolom/data/connect_rules.dart';
+import 'package:eltolom/data/models.dart';
+import 'package:eltolom/features/accounts/charges_preview.dart';
+import 'package:eltolom/features/accounts/connect_args.dart';
+import 'package:eltolom/features/accounts/connect_page.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,7 +69,7 @@ void main() {
 
       BillsRepository? bills;
       if (!withObjects) {
-        final probe = ProbeElPayApi(env.api)..onObjects = (_) => const <PayObject>[];
+        final probe = ProbeElTolomApi(env.api)..onObjects = (_) => const <PayObject>[];
         bills = DefaultBillsRepository(
           api: probe,
           // Своё хранилище: иначе в кэше окажутся объекты, записанные

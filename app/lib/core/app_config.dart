@@ -2,7 +2,12 @@
 ///
 /// Значения приходят из --dart-define, поэтому одна и та же сборка
 /// превращается в демо или в боевую без правок кода:
-/// `flutter build apk --dart-define=API_BASE_URL=https://api.elpay.kg`
+/// `flutter build apk --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=…`
+///
+/// Адреса сервера по умолчанию нет намеренно: данные жителей не должны
+/// уйти на сервер, который никто не выбирал. Боевая сборка
+/// (`USE_MOCK=false`) без `API_BASE_URL` останавливается с ошибкой
+/// компиляции: [current] — константа, и `assert` ниже проверяет компилятор.
 class AppConfig {
   const AppConfig({
     required this.apiBaseUrl,
@@ -12,8 +17,11 @@ class AppConfig {
     required this.requestTimeout,
     required this.verboseLogs,
     this.updateManifestUrl = _updateUrl,
-  });
+  }) : assert(useMockData || apiBaseUrl != '',
+            'Боевая сборка (USE_MOCK=false) требует адрес сервера: '
+            '--dart-define=API_BASE_URL=https://…');
 
+  /// Адрес боевого сервера. В демо пустой: сеть не используется.
   final String apiBaseUrl;
 
   /// true — данные берутся из демо-реестра, сеть не нужна.
@@ -35,8 +43,7 @@ class AppConfig {
   static const _updateUrl = String.fromEnvironment('UPDATE_MANIFEST_URL',
       defaultValue: 'https://ulankn8.github.io/elpay-demo/app-version.json');
 
-  static const _url = String.fromEnvironment('API_BASE_URL',
-      defaultValue: 'https://api.elpay.kg/v1');
+  static const _url = String.fromEnvironment('API_BASE_URL');
 
   /// Конфигурация текущей сборки. Без --dart-define это демо-режим:
   /// сеть не используется, данные берутся из демо-реестра.

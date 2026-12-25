@@ -1,7 +1,7 @@
 import '../../core/ids.dart';
 import '../models.dart';
 import 'api_client.dart';
-import 'elpay_api.dart';
+import 'eltolom_api.dart';
 
 /// Боевая реализация контракта: те же методы поверх HTTP.
 ///
@@ -11,7 +11,7 @@ import 'elpay_api.dart';
 /// и репозитории остаются как есть.
 ///
 /// Включается одной строкой в providers.dart:
-/// `apiProvider → HttpElPayApi(ApiClient())`.
+/// `apiProvider → HttpElTolomApi(ApiClient())`.
 ///
 /// ЧЕГО НЕ ХВАТАЕТ КЛИЕНТУ (правка `api/api_client.dart`): метода PATCH —
 /// поэтому перенос счёта отправляется POST'ом, а не `PATCH /accounts/{id}`.
@@ -19,8 +19,8 @@ import 'elpay_api.dart';
 /// в контракте; у подключения он дополнительно дублируется полем тела
 /// `idempotencyKey` — на случай, если бэкенд успели написать по прежнему
 /// коду. Поле можно убрать одной строкой, когда сервер читает заголовок.
-class HttpElPayApi implements ElPayApi {
-  HttpElPayApi(this._client);
+class HttpElTolomApi implements ElTolomApi {
+  HttpElTolomApi(this._client);
 
   final ApiClient _client;
 

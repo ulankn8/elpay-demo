@@ -12,7 +12,7 @@ const _tag = 'sync';
 /// разгружается: `flushOutbox()` до этого не вызывал никто, то есть
 /// подключение, сделанное без сети, пропадало навсегда.
 ///
-/// Включается один раз: `ref.watch(syncWatcherProvider)` в ElPayApp.build.
+/// Включается один раз: `ref.watch(syncWatcherProvider)` в ElTolomApp.build.
 /// Повтор из очереди идёт с ТЕМ ЖЕ ключом идемпотентности, который лежит
 /// в payload элемента, поэтому двойного подключения не будет.
 final syncWatcherProvider = Provider<void>((ref) {

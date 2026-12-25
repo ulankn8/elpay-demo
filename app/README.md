@@ -1,4 +1,4 @@
-# ЭлPay — мобильное приложение (Flutter)
+# ElTolom — мобильное приложение (Flutter)
 
 Нативное приложение под **Android и iOS** из одного кода. Собрано по утверждённому
 прототипу (`../index.html`): коммуналка, садик и школа, налоги, билеты. Пилот — Ош.
@@ -25,7 +25,7 @@
   с разбивкой по категориям и объектам.
 - **Маркет:** афиша Оша, покупка билета, QR-билет на входе, возврат.
 - **Оплата по QR с квитанции:** живая камера на телефоне; понимает строку 1С
-  (`ST00012|…|PersAcc=…|Sum=…`), ссылку ЭлPay и реквизиты текстом. Поставщик
+  (`ST00012|…|PersAcc=…|Sum=…`), ссылку ElTolom и реквизиты текстом. Поставщик
   ищется по id, ИНН или названию — по одному номеру лицевого не угадывается.
 - **Защита:** код-пароль хранится солёным хэшем, экран блокировки при запуске
   и после минуты в фоне, Face ID / отпечаток через системный диалог, пять
@@ -80,17 +80,22 @@ flutter test      # ядро, кэш, очередь, правила подкл�
 | Папка | Что внутри |
 |---|---|
 | `lib/core` | Токены бренда, тема, форматы сумм и дат, хранилище настроек, общие виджеты, переводы. |
-| `lib/data` | Модели, демо-данные и реестр счетов, контракт бэкенда `api/elpay_api.dart` с мок- и HTTP-реализациями, репозитории с кэшем. |
+| `lib/data` | Модели, демо-данные и реестр счетов, контракт бэкенда `api/eltolom_api.dart` с мок- и HTTP-реализациями, репозитории с кэшем. |
 | `lib/state` | Состояние на Riverpod: сессия, счета, кошелёк, история, семья, безопасность. |
 | `lib/features` | Экраны по разделам: `auth`, `home`, `bills`, `payments`, `history`, `reports`, `market`, `notices`, `profile`, `shell`. |
 
-Данные идут через контракт `ElPayApi`: в демо отвечает `MockElPayApi`, в бою —
-`HttpElPayApi`. Переключение флагом сборки, без правок кода:
+Данные идут через контракт `ElTolomApi`: в демо отвечает `MockElTolomApi`, в бою —
+`HttpElTolomApi`. Переключение флагом сборки, без правок кода:
 
 ```bash
-flutter build apk --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
+flutter build apk --dart-define=API_BASE_URL="$API_BASE_URL" \
                   --dart-define=USE_MOCK=false
 ```
+
+`$API_BASE_URL` — переменная оболочки с адресом вашего боевого сервера, её задают
+перед сборкой. Значения по умолчанию в коде нет намеренно: с `USE_MOCK=false` и без
+адреса сборка останавливается с ошибкой, чтобы данные жителей не ушли на чужой
+сервер. Демо (без флагов) адреса не требует.
 
 Репозитории возвращают `Result<T>` — ошибку нельзя забыть обработать;
 `LocalStore` держит кэш, `Outbox` — очередь офлайн-действий. `LocalStore` —
@@ -104,10 +109,11 @@ flutter build apk --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
 
 ## Эндпоинты бэкенда
 
-Контракт источника данных — `lib/data/api/elpay_api.dart`: одна поверхность
-у демо-реализации (`MockElPayApi`) и у боевой (`HttpElPayApi`). Адреса
+Контракт источника данных — `lib/data/api/eltolom_api.dart`: одна поверхность
+у демо-реализации (`MockElTolomApi`) и у боевой (`HttpElTolomApi`). Адреса
 зафиксированы в `http_api.dart` — это и есть спецификация для бэкенд-команды.
-База берётся из `API_BASE_URL`, по умолчанию `https://api.elpay.kg/v1`.
+База берётся из `API_BASE_URL`; значения по умолчанию нет, для боевой сборки
+адрес обязателен.
 
 | Метод | Путь | Параметры и тело | Ответ |
 |---|---|---|---|
@@ -171,16 +177,16 @@ flutter build apk --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
 
 ```dart
 // демо: отвечает реестр из data/registry_data.dart, сеть не нужна
-final apiProvider = Provider<ElPayApi>((ref) => MockElPayApi(...));
+final apiProvider = Provider<ElTolomApi>((ref) => MockElTolomApi(...));
 // бой: те же методы поверх HTTP
-final apiProvider = Provider<ElPayApi>((ref) => HttpElPayApi(ApiClient()));
+final apiProvider = Provider<ElTolomApi>((ref) => HttpElTolomApi(ApiClient()));
 ```
 
 Выбор делает флаг сборки, править код не нужно:
 
 ```bash
 flutter build apk --release \
-  --dart-define=API_BASE_URL=https://api.elpay.kg/v1 \
+  --dart-define=API_BASE_URL="$API_BASE_URL" \
   --dart-define=USE_MOCK=false \
   --dart-define=PAYMENTS_ENABLED=true \
   --dart-define=REAL_AUTH_ENABLED=true \

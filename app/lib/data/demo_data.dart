@@ -184,7 +184,7 @@ class Demo {
 
   static const methods = <PayMethodItem>[
     PayMethodItem(
-        id: 'wallet', title: 'Кошелёк ЭлPay', subtitle: '', badge: 'ЭЛПЕЙ',
+        id: 'wallet', title: 'Кошелёк ElTolom', subtitle: '', badge: 'ElTolom',
         isWallet: true, balance: 1240),
     PayMethodItem(id: 'visa', title: 'Visa •••• 4417', subtitle: 'Основная карта', badge: 'VISA'),
     PayMethodItem(id: 'elcard', title: 'Элкарт •••• 0921', subtitle: 'Дополнительная', badge: 'ЭЛКАРТ'),
@@ -523,7 +523,7 @@ class Demo {
   ];
 
   /// Каталог одним объектом: именно этим отвечает демо-бэкенд
-  /// (`MockElPayApi.catalog()`), и это же кладёт в кэш [CatalogRepository].
+  /// (`MockElTolomApi.catalog()`), и это же кладёт в кэш [CatalogRepository].
   /// Экраны берут каталог из репозитория, а не отсюда, — иначе подмена
   /// реализации «одной строкой» остаётся обещанием.
   static const catalog = Catalog(

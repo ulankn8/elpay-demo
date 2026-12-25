@@ -96,7 +96,7 @@ final payMethodProvider = NotifierProvider<PayMethodNotifier, String>(PayMethodN
 
 // ───────────────────────── кошелёк ─────────────────────────
 
-/// Баланс кошелька ЭлPay. Настоящие списания появятся вместе со шлюзом,
+/// Баланс кошелька ElTolom. Настоящие списания появятся вместе со шлюзом,
 /// сейчас — локальное состояние демо.
 class WalletNotifier extends Notifier<double> {
   @override

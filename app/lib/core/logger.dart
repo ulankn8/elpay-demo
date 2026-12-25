@@ -30,7 +30,7 @@ class Log {
     if (!enabled && level != LogLevel.error) return;
     dev.log(
       message,
-      name: 'ЭлPay/$tag',
+      name: 'ElTolom/$tag',
       level: switch (level) {
         LogLevel.debug => 500,
         LogLevel.info => 800,

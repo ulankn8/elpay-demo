@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/l10n/failure_text.dart';
-import 'package:elpay/core/widgets.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/l10n/failure_text.dart';
+import 'package:eltolom/core/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

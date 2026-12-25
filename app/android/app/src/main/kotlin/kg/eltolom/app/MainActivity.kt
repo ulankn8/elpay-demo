@@ -1,4 +1,4 @@
-package kg.elbagar.elpay
+package kg.eltolom.app
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

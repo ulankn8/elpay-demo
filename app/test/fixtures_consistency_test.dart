@@ -1,7 +1,7 @@
-import 'package:elpay/core/logger.dart';
-import 'package:elpay/core/service_cat.dart';
-import 'package:elpay/data/demo_data.dart';
-import 'package:elpay/data/registry_data.dart';
+import 'package:eltolom/core/logger.dart';
+import 'package:eltolom/core/service_cat.dart';
+import 'package:eltolom/data/demo_data.dart';
+import 'package:eltolom/data/registry_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';

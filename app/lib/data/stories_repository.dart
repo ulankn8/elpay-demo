@@ -45,7 +45,7 @@ class MockStoriesRepository implements StoriesRepository {
           preview: 'Оплатите\nдо 25-го',
           cat: 'power',
           icon: 'power',
-          author: 'ЭлPay',
+          author: 'ElTolom',
           ago: 'вчера',
           frames: [
             StoryFrame(
@@ -57,7 +57,7 @@ class MockStoriesRepository implements StoriesRepository {
             ),
             StoryFrame(
               title: 'Включите автоплатёж',
-              text: 'ЭлPay оплатит сам 25-го числа и пришлёт квитанцию. '
+              text: 'ElTolom оплатит сам 25-го числа и пришлёт квитанцию. '
                   'Выключить можно в любой момент.',
               ctaLabel: 'Настроить автоплатёж',
               ctaRoute: '/autopay',
@@ -99,7 +99,7 @@ class MockStoriesRepository implements StoriesRepository {
           preview: 'Концерт\n3 октября',
           cat: 'market',
           icon: 'market',
-          author: 'Маркет ЭлPay',
+          author: 'Маркет ElTolom',
           ago: '3 дня назад',
           frames: [
             StoryFrame(
@@ -123,7 +123,7 @@ class MockStoriesRepository implements StoriesRepository {
           preview: 'Счёт\nза минуту',
           cat: 'paid',
           icon: 'net',
-          author: 'ЭлPay',
+          author: 'ElTolom',
           ago: 'неделю назад',
           frames: [
             StoryFrame(
@@ -135,7 +135,7 @@ class MockStoriesRepository implements StoriesRepository {
             ),
             StoryFrame(
               title: 'Дальше всё само',
-              text: 'Начисления будут приходить каждый месяц, а ЭлPay напомнит о сроке '
+              text: 'Начисления будут приходить каждый месяц, а ElTolom напомнит о сроке '
                   'и предупредит об отключениях по вашему адресу.',
             ),
             StoryFrame(

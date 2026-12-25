@@ -7,7 +7,7 @@ import '../../core/net/connectivity.dart';
 import '../demo_data.dart';
 import '../models.dart';
 import '../registry_data.dart';
-import 'elpay_api.dart';
+import 'eltolom_api.dart';
 
 /// Демо-бэкенд: отвечает из демо-данных и реестра счетов, имитируя сеть.
 ///
@@ -22,7 +22,7 @@ import 'elpay_api.dart';
 /// ключом ([CacheKeys.mockServer]) — id стабильны, и отключение работает.
 ///
 /// Чего демо-бэкенд НЕ хранит: «оплачено» и автоплатёж. В контракте
-/// [ElPayApi] методов записи этих флагов нет, в `_ServerState` их никто
+/// [ElTolomApi] методов записи этих флагов нет, в `_ServerState` их никто
 /// не меняет, и `bills()` всегда отдаёт их такими, какими их задал
 /// демо-набор. Живут они в кэше `DefaultBillsRepository`, который и
 /// переносит их на ответ этого бэкенда.
@@ -30,8 +30,8 @@ import 'elpay_api.dart';
 /// Хранилище передаётся снаружи (`store: ref.watch(localStoreProvider)`).
 /// Без него берётся [MemoryLocalStore]: состояние живёт столько же, сколько
 /// сам объект, — прежнее поведение для вызовов, которые store ещё не передают.
-class MockElPayApi implements ElPayApi {
-  MockElPayApi({
+class MockElTolomApi implements ElTolomApi {
+  MockElTolomApi({
     LocalStore? store,
     ConnectivityService? connectivity,
     Clock? clock,

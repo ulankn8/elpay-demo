@@ -192,7 +192,7 @@ class ProfilePage extends ConsumerWidget {
                   AppRow(
                     leading: CatTile('tax', Icons.info_outline_rounded, soft: true),
                     title: s.version,
-                    subtitle: 'ЭлPay 0.2 · ${s.byElbagar}',
+                    subtitle: 'ElTolom 0.2 · ${s.byElbagar}',
                   ),
                 ],
               ),

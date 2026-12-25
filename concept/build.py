@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Собирает HTML-концепт новых экранов ЭлPay (v4)."""
+"""Собирает HTML-концепт новых экранов ElTolom (v4)."""
 import io
 
 I = {
@@ -251,7 +251,7 @@ def method_tile(badge, title, sub, on=False):
             '<span class="bank"%s>%s</span><div class="grow"><div class="h3">%s</div><div class="sub">%s</div></div>'
             '<span class="radio%s"></span></div>'
             % ('var(--p)' if on else 'var(--line)', 'rgba(235,248,242,.6)' if on else '#fff',
-               ' style="background:var(--p7)"' if badge == 'ЭЛПЕЙ' else '', badge, title, sub, ' on' if on else ''))
+               ' style="background:var(--p7)"' if badge == 'ElTolom' else '', badge, title, sub, ' on' if on else ''))
 
 method = ('<div style="filter:blur(0px)">' + water.split('<div class="bottombar">')[0] + '</div>'
   + '<div class="dim"></div>'
@@ -259,7 +259,7 @@ method = ('<div style="filter:blur(0px)">' + water.split('<div class="bottombar"
     '<div class="h2" style="margin-bottom:4px">Чем оплатить</div>'
     '<div class="sub" style="margin-bottom:16px">По умолчанию — карта из настроек профиля</div>'
   + method_tile('VISA', 'Visa •••• 4417', 'Основная карта из профиля', True)
-  + method_tile('ЭЛПЕЙ', 'Кошелёк ЭлPay', 'Баланс 1 240 сом')
+  + method_tile('ElTolom', 'Кошелёк ElTolom', 'Баланс 1 240 сом')
   + method_tile('ЭЛКАРТ', 'Элкарт •••• 0921', 'Дополнительная')
   + method_tile('MBANK', 'MBANK', 'Списание со счёта в банке')
   + '<div style="height:6px"></div>'
@@ -351,10 +351,10 @@ tap = (home_body
   + big_choice('paid' if False else 'mobile', 'save', 'Подключить счёт', 'Сохраним реквизиты — счёт будет приходить сам')
   + big_choice('power', 'bolt2', 'Оплатить разово', 'Без сохранения: ввели счёт и сумму — и готово')
   + '<div style="height:8px"></div></div>')
-SCREENS.append(item('10. Тап по значку услуги', 'Два сценария на выбор: подключить счёт к ЭлPay или оплатить разово по реквизитам.', tap))
+SCREENS.append(item('10. Тап по значку услуги', 'Два сценария на выбор: подключить счёт к ElTolom или оплатить разово по реквизитам.', tap))
 
 HTML = ('<!doctype html><html lang="ru"><head><meta charset="utf-8">'
-        '<title>ЭлPay — концепт v4</title><link rel="stylesheet" href="style.css"></head><body>'
+        '<title>ElTolom — концепт v4</title><link rel="stylesheet" href="style.css"></head><body>'
         '<div class="gallery">%s</div></body></html>' % ''.join(SCREENS))
 io.open('index.html', 'w', encoding='utf-8').write(HTML)
 print('готово, экранов:', len(SCREENS), 'размер:', len(HTML))

@@ -11,7 +11,7 @@ import '../../state/providers.dart';
 import 'account_page.dart';
 import 'connect_args.dart';
 
-/// Подключённые счета: что приходит в ЭлPay, когда обновлялось,
+/// Подключённые счета: что приходит в ElTolom, когда обновлялось,
 /// и как подключить ещё или отключить лишнее.
 class AccountsPage extends ConsumerWidget {
   const AccountsPage({super.key});

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Собирает концепт кабинета служб ЭлPay в один index.html.
+"""Собирает концепт кабинета служб ElTolom в один index.html.
 
 Каждый экран — файл screens/NN-имя.html. Первая строка файла — метаданные:
     <!-- group: Кабинет службы | cap: Обзор | sub: что видно на экране -->
@@ -10,7 +10,7 @@
     {{i:имя}}            — значок 24×24 (список ниже, в ICONS)
     {{ic:кат:имя}}       — цветной квадратик услуги, кат = water|power|trash|kid|school|net|gas
     {{side:svc:пункт}}   — боковая панель кабинета службы, пункт подсвечен
-    {{side:adm:пункт}}   — боковая панель админа ЭлPay, пункт подсвечен
+    {{side:adm:пункт}}   — боковая панель админа ElTolom, пункт подсвечен
     {{top:Заголовок|Крошки}} — верхняя строка с поиском (крошки необязательны)
 
 Запуск: python3 build.py  (из папки concept/admin)
@@ -112,10 +112,10 @@ def side(kind, active):
         me = '<div class="me"><span class="av">ЖТ</span><div><b>Жыпар Турсунова</b><small>Сотрудник службы</small></div></div>'
     else:
         menu, title, org = ADM_MENU, 'Администратор', (
-            '<div class="org"><span class="ic" style="background:#1FB886">%s</span><div class="grow"><b>ЭлPay</b><small>Управление пилотом</small></div></div>'
+            '<div class="org"><span class="ic" style="background:#1FB886">%s</span><div class="grow"><b>ElTolom</b><small>Управление пилотом</small></div></div>'
             % icon('shield'))
-        me = '<div class="me"><span class="av">АК</span><div><b>Азамат Кадыров</b><small>Администратор ЭлPay</small></div></div>'
-    out = ['<aside class="side"><div class="logo"><b>Эл</b><div><span>ЭлPay</span><small>%s</small></div></div>' % title, org,
+        me = '<div class="me"><span class="av">АК</span><div><b>Азамат Кадыров</b><small>Администратор ElTolom</small></div></div>'
+    out = ['<aside class="side"><div class="logo"><b>El</b><div><span>ElTolom</span><small>%s</small></div></div>' % title, org,
            '<nav class="menu">']
     for m in menu:
         if m[0] == 'sec':
@@ -179,11 +179,11 @@ def main():
         toc.append('<a href="#s%s">%s · %s</a>' % (no, no, cap))
     page = ('<!doctype html><html lang="ru"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=1520">'
-            '<title>Кабинет служб ЭлPay</title><link rel="stylesheet" href="admin.css"></head><body>'
-            '<div class="intro"><h1>Кабинет служб ЭлPay — концепт</h1>'
+            '<title>Кабинет служб ElTolom</title><link rel="stylesheet" href="admin.css"></head><body>'
+            '<div class="intro"><h1>Кабинет служб ElTolom — концепт</h1>'
             '<p>Веб-кабинет для водоканала, электросети, садиков и других служб: служба сама добавляет абонентов '
             '(выгрузкой из 1С или вручную), раз в месяц загружает начисления, видит, кто оплатил, выгружает реестр '
-            'платежей обратно в 1С и напоминает должникам. Админ ЭлPay заводит службы и разбирает спорные платежи. '
+            'платежей обратно в 1С и напоминает должникам. Админ ElTolom заводит службы и разбирает спорные платежи. '
             'Все цифры вымышленные и сходятся между экранами: см. DATA.md.</p>'
             '<div class="toc">%s</div></div>%s</body></html>' % (''.join(toc), ''.join(sections)))
     # Через временный файл: экраны собирают параллельно, и снимок не должен

@@ -934,7 +934,7 @@ class AccountCandidate {
   /// Счёт оформлен не на этого пользователя — нужен код подтверждения.
   final bool needsConfirm;
 
-  /// Такой счёт уже подключён к ЭлPay.
+  /// Такой счёт уже подключён к ElTolom.
   final bool alreadyConnected;
 
   AccountCandidate copyWith({bool? alreadyConnected, bool? needsConfirm}) => AccountCandidate(
@@ -992,7 +992,7 @@ class AccountCandidate {
       );
 }
 
-/// Подключённый к ЭлPay лицевой счёт: по нему приходят начисления.
+/// Подключённый к ElTolom лицевой счёт: по нему приходят начисления.
 @immutable
 class ConnectedAccount {
   const ConnectedAccount({

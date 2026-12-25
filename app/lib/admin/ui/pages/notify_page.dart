@@ -142,7 +142,7 @@ class _NotifyPageState extends ConsumerState<NotifyPage> {
           const SizedBox(height: 8),
           _Channel(
             icon: Icons.notifications_active_outlined,
-            title: 'Push в приложении ЭлPay — ${nf(push)} получат бесплатно',
+            title: 'Push в приложении ElTolom — ${nf(push)} получат бесплатно',
             sub: 'у них подключён счёт службы; кнопка «Оплатить» откроет начисление',
             value: true,
             locked: true,
@@ -283,13 +283,13 @@ class _NotifyPageState extends ConsumerState<NotifyPage> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: Brand.primary, borderRadius: BorderRadius.circular(5)),
                             child: const Text(
-                              'Эл',
+                              'El',
                               style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Brand.onPrimary),
                             ),
                           ),
                           const SizedBox(width: 7),
                           const Text(
-                            'ЭлPay',
+                            'ElTolom',
                             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF53605B)),
                           ),
                           const Spacer(),
@@ -305,7 +305,7 @@ class _NotifyPageState extends ConsumerState<NotifyPage> {
                       Text(previewText, style: const TextStyle(fontSize: 11.5, color: Color(0xFF222222), height: 1.4)),
                       const SizedBox(height: 8),
                       const Text(
-                        'Оплатить в ЭлPay →',
+                        'Оплатить в ElTolom →',
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Brand.p700),
                       ),
                     ],

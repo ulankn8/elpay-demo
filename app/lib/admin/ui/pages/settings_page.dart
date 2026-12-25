@@ -39,7 +39,7 @@ class SettingsPage extends ConsumerWidget {
                 ('Банк', o.bank),
                 ('Расчётный счёт', o.account),
                 ('БИК', o.bik),
-                ('Договор с ЭлPay', o.contract),
+                ('Договор с ElTolom', o.contract),
                 ('Комиссия', o.commission),
                 ('Рабочая почта', '@${o.emailDomain}'),
               ], labelWidth: 170),
@@ -50,7 +50,7 @@ class SettingsPage extends ConsumerWidget {
         const Note(
           icon: Icons.lock_outline_rounded,
           child: Text(
-            'Реквизиты для зачисления меняет только ЭлPay — по письму от руководителя службы. Так деньги жителей не уйдут на чужой счёт, даже если кто-то получит доступ к кабинету.',
+            'Реквизиты для зачисления меняет только ElTolom — по письму от руководителя службы. Так деньги жителей не уйдут на чужой счёт, даже если кто-то получит доступ к кабинету.',
           ),
         ),
       ],

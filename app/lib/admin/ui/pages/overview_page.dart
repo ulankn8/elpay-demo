@@ -52,7 +52,7 @@ class OverviewPage extends ConsumerWidget {
         onTap: () => context.go('/svc/subscribers?f=unpaid'),
       ),
       Kpi(
-        label: 'Подключили счёт в ЭлPay',
+        label: 'Подключили счёт в ElTolom',
         value: Text(nf(d.inApp), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -.8)),
         meter: d.subscribers == 0 ? 0 : d.inApp / d.subscribers,
         meterColor: Brand.info,
@@ -367,7 +367,7 @@ class _Chart extends StatelessWidget {
           spacing: 18,
           runSpacing: 8,
           children: [
-            _Legend(color: Brand.primary, text: 'ЭлPay — ${som(ch[Channel.elpay]!)} сом${share(ch[Channel.elpay]!)}'),
+            _Legend(color: Brand.primary, text: 'ElTolom — ${som(ch[Channel.eltolom]!)} сом${share(ch[Channel.eltolom]!)}'),
             _Legend(color: Brand.ink3, text: 'Касса службы — ${som(ch[Channel.cashier]!)} сом'),
             _Legend(color: Brand.warning, text: 'Банки и терминалы — ${som(ch[Channel.bank]!)} сом'),
           ],
@@ -377,7 +377,7 @@ class _Chart extends StatelessWidget {
         const SizedBox(height: 16),
         const Text('Кто подключил счёт в приложении, платит чаще', style: T.h3),
         const SizedBox(height: 12),
-        _Rate(label: 'Подключены в ЭлPay', value: d.inAppPaidRate, color: Brand.primary),
+        _Rate(label: 'Подключены в ElTolom', value: d.inAppPaidRate, color: Brand.primary),
         const SizedBox(height: 8),
         _Rate(label: 'Остальные абоненты', value: d.otherPaidRate, color: Brand.muted2),
         const SizedBox(height: 10),

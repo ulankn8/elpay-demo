@@ -1,10 +1,10 @@
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/core/ids.dart';
-import 'package:elpay/core/result.dart';
-import 'package:elpay/data/models.dart';
-import 'package:elpay/data/payments_repository.dart';
-import 'package:elpay/features/payments/pay_flow.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/core/ids.dart';
+import 'package:eltolom/core/result.dart';
+import 'package:eltolom/data/models.dart';
+import 'package:eltolom/data/payments_repository.dart';
+import 'package:eltolom/features/payments/pay_flow.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

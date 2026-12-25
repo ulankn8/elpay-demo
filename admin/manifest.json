@@ -1,11 +1,11 @@
 {
-    "name": "Кабинет служб ЭлPay",
-    "short_name": "Кабинет ЭлPay",
+    "name": "Кабинет служб ElTolom",
+    "short_name": "Кабинет ElTolom",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F4F6F5",
     "theme_color": "#1FB886",
-    "description": "Кабинет служб ЭлPay: абоненты из 1С, начисления, оплаты и реестр",
+    "description": "Кабинет служб ElTolom: абоненты из 1С, начисления, оплаты и реестр",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

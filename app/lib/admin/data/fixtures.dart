@@ -41,7 +41,7 @@ final pilotStaff = <Staff>[
   Staff(id: 'st-nurgul', orgId: ovkId, name: 'Нургуль Абдыраимова', email: 'nurgul@oshvodokanal.kg',
       invitedAt: DateTime(2026, 10, 12, 15, 30)),
   Staff(id: 'st-sch5', orgId: 'sch5', name: 'Гулмира Асанова', email: 'buh@gimnaziya5.kg', invitedAt: DateTime(2026, 10, 9, 11, 0)),
-  // Сотрудники остальных служб пилота — для админа ЭлPay.
+  // Сотрудники остальных служб пилота — для админа ElTolom.
   for (final (org, name, mail, day) in const [
     ('ose', 'Эрмек Абдыкадыров', 'ermek@oshelectro.kg', 14),
     ('ose', 'Айпери Маматова', 'aiperi@oshelectro.kg', 13),
@@ -57,7 +57,7 @@ final pilotStaff = <Staff>[
   ])
     Staff(id: 'st-$mail', orgId: org, name: name, email: mail,
         invitedAt: DateTime(2026, 3, 2), lastLoginAt: DateTime(2026, 10, day, 9, 30), device: 'Chrome · Windows'),
-  Staff(id: 'st-admin', orgId: 'elpay', name: 'Азамат Кадыров', email: 'a.kadyrov@elpay.kg',
+  Staff(id: 'st-admin', orgId: 'eltolom', name: 'Азамат Кадыров', email: 'a.kadyrov@eltolom.example',
       invitedAt: DateTime(2026, 2, 1), lastLoginAt: DateTime(2026, 10, 14, 8, 50), device: 'Safari · macOS', role: Role.admin),
 ];
 
@@ -111,7 +111,7 @@ final seedAudit = <AuditEntry>[
 
 final seedUnmatched = <Unmatched>[
   Unmatched(id: 'um-1', orgId: ovkId, entered: '31-01854', amount: 164, at: DateTime(2026, 10, 11, 16, 40),
-      method: 'кошелёк ЭлPay', receipt: 'EP-261011-0466', payerPhone: '+996 505 88 14 37'),
+      method: 'кошелёк ElTolom', receipt: 'EP-261011-0466', payerPhone: '+996 505 88 14 37'),
   Unmatched(id: 'um-2', orgId: 'saima', entered: 'OSH-44102', amount: 1000, at: DateTime(2026, 10, 12, 8, 3),
       method: 'карта Элкарт ·· 4417', receipt: 'EP-261012-0088', payerPhone: '+996 777 40 21 63'),
   Unmatched(id: 'um-3', orgId: ovkId, entered: '31-0562', amount: 300, at: DateTime(2026, 10, 13, 21, 14),

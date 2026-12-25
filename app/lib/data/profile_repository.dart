@@ -5,7 +5,7 @@ import '../core/logger.dart';
 import '../core/net/connectivity.dart';
 import '../core/net/outbox.dart';
 import '../core/result.dart';
-import 'api/elpay_api.dart';
+import 'api/eltolom_api.dart';
 import 'models.dart';
 
 /// Список данных пользователя: откуда грузится и как лежит в кэше.
@@ -14,7 +14,7 @@ class ProfileList<T> {
 
   /// Ключ кэша на телефоне.
   final String key;
-  final Future<List<T>> Function(ElPayApi api) source;
+  final Future<List<T>> Function(ElTolomApi api) source;
   final T Function(Map<String, dynamic>) fromJson;
   final Map<String, dynamic> Function(T) toJson;
 
@@ -38,7 +38,7 @@ sealed class ProfileOp {
   /// прежнюю, а не копится дублями.
   String get id;
 
-  Future<void> send(ElPayApi api);
+  Future<void> send(ElTolomApi api);
 
   static ProfileOp? fromOutbox(OutboxItem item) {
     final p = item.payload;
@@ -66,7 +66,7 @@ class SaveFamilyMember extends ProfileOp {
   @override
   Map<String, dynamic> get payload => {'member': member.toJson()};
   @override
-  Future<void> send(ElPayApi api) => api.saveFamilyMember(member);
+  Future<void> send(ElTolomApi api) => api.saveFamilyMember(member);
 }
 
 class RemoveFamilyMember extends ProfileOp {
@@ -80,7 +80,7 @@ class RemoveFamilyMember extends ProfileOp {
   @override
   Map<String, dynamic> get payload => {'id': memberId};
   @override
-  Future<void> send(ElPayApi api) => api.removeFamilyMember(memberId);
+  Future<void> send(ElTolomApi api) => api.removeFamilyMember(memberId);
 }
 
 class RevokeDevice extends ProfileOp {
@@ -94,7 +94,7 @@ class RevokeDevice extends ProfileOp {
   @override
   Map<String, dynamic> get payload => {'id': deviceId};
   @override
-  Future<void> send(ElPayApi api) => api.revokeDevice(deviceId);
+  Future<void> send(ElTolomApi api) => api.revokeDevice(deviceId);
 }
 
 class SaveAddress extends ProfileOp {
@@ -108,7 +108,7 @@ class SaveAddress extends ProfileOp {
   @override
   Map<String, dynamic> get payload => {'address': address.toJson()};
   @override
-  Future<void> send(ElPayApi api) => api.saveAddress(address);
+  Future<void> send(ElTolomApi api) => api.saveAddress(address);
 }
 
 class RemoveAddress extends ProfileOp {
@@ -122,7 +122,7 @@ class RemoveAddress extends ProfileOp {
   @override
   Map<String, dynamic> get payload => {'id': addressId};
   @override
-  Future<void> send(ElPayApi api) => api.removeAddress(addressId);
+  Future<void> send(ElTolomApi api) => api.removeAddress(addressId);
 }
 
 class MarkNoticesRead extends ProfileOp {
@@ -136,7 +136,7 @@ class MarkNoticesRead extends ProfileOp {
   @override
   Map<String, dynamic> get payload => {'ids': ids};
   @override
-  Future<void> send(ElPayApi api) => api.markNoticesRead(ids);
+  Future<void> send(ElTolomApi api) => api.markNoticesRead(ids);
 }
 
 class ReturnTicket extends ProfileOp {
@@ -150,7 +150,7 @@ class ReturnTicket extends ProfileOp {
   @override
   Map<String, dynamic> get payload => {'id': ticketId};
   @override
-  Future<void> send(ElPayApi api) => api.returnTicket(ticketId);
+  Future<void> send(ElTolomApi api) => api.returnTicket(ticketId);
 }
 
 /// История, лента, афиша, билеты, семья, устройства и адреса за слоем данных.
@@ -158,7 +158,7 @@ class ReturnTicket extends ProfileOp {
 /// Закрывает записанный долг: эти экраны брали данные из `Demo.*` прямо
 /// в состоянии, правки жили только в памяти и пропадали при перезапуске,
 /// а подмена источника на боевой их не касалась. Теперь тот же путь, что
-/// у счетов: кэш на телефоне сразу, затем источник [ElPayApi]; изменения
+/// у счетов: кэш на телефоне сразу, затем источник [ElTolomApi]; изменения
 /// уходят на сервер, а без сети — в общую очередь отложенных операций.
 abstract class ProfileRepository {
   /// Сохранённое на телефоне. null — ещё ни разу не загружали.
@@ -182,7 +182,7 @@ class DefaultProfileRepository implements ProfileRepository {
   DefaultProfileRepository({required this.api, required this.store, required this.outbox, required this.connectivity, Clock? clock})
       : _clock = clock ?? systemClock;
 
-  final ElPayApi api;
+  final ElTolomApi api;
   final LocalStore store;
   final Outbox outbox;
   final ConnectivityService connectivity;

@@ -95,7 +95,7 @@ class _Side extends ConsumerWidget {
     final me = store.session;
     final admin = store.isAdmin;
     final inAdmin = location.startsWith('/adm');
-    final menu = inAdmin ? _admMenu : (admin ? [..._svcMenu, 'Админ ЭлPay', const _Item('/adm/orgs', Icons.shield_outlined, 'Вернуться в админку')] : _svcMenu);
+    final menu = inAdmin ? _admMenu : (admin ? [..._svcMenu, 'Админ ElTolom', const _Item('/adm/orgs', Icons.shield_outlined, 'Вернуться в админку')] : _svcMenu);
     final org = store.demoOrg;
     return Container(
       width: 260,
@@ -114,7 +114,7 @@ class _Side extends ConsumerWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: Brand.primary, borderRadius: BorderRadius.circular(10)),
                   child: const Text(
-                    'Эл',
+                    'El',
                     style: TextStyle(fontWeight: FontWeight.w700, color: Brand.onPrimary, fontSize: 14),
                   ),
                 ),
@@ -123,7 +123,7 @@ class _Side extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'ЭлPay',
+                      'ElTolom',
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
                     ),
                     Text(
@@ -154,7 +154,7 @@ class _Side extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        inAdmin ? 'ЭлPay' : org.name,
+                        inAdmin ? 'ElTolom' : org.name,
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
                       ),
                       Text(
@@ -234,7 +234,7 @@ class _Side extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      Text(admin ? 'Администратор ЭлPay' : 'Сотрудник службы', style: const TextStyle(fontSize: 11, color: K.sideMuted)),
+                      Text(admin ? 'Администратор ElTolom' : 'Сотрудник службы', style: const TextStyle(fontSize: 11, color: K.sideMuted)),
                     ],
                   ),
                 ),

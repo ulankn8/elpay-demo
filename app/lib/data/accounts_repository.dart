@@ -9,7 +9,7 @@ import '../core/logger.dart';
 import '../core/net/connectivity.dart';
 import '../core/net/outbox.dart';
 import '../core/result.dart';
-import 'api/elpay_api.dart';
+import 'api/eltolom_api.dart';
 import 'cache_policy.dart';
 import 'connect_rules.dart';
 import 'models.dart';
@@ -175,7 +175,7 @@ class DefaultAccountsRepository implements AccountsRepository {
   })  : ids = ids ?? DefaultIdGen(clock: clock),
         _clock = clock ?? systemClock;
 
-  final ElPayApi api;
+  final ElTolomApi api;
   final LocalStore store;
   final ConnectivityService connectivity;
   final Outbox outbox;

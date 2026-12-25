@@ -1,8 +1,8 @@
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/failure.dart';
-import 'package:elpay/data/catalog_repository.dart';
-import 'package:elpay/state/providers.dart';
-import 'package:elpay/core/l10n/s.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/failure.dart';
+import 'package:eltolom/data/catalog_repository.dart';
+import 'package:eltolom/state/providers.dart';
+import 'package:eltolom/core/l10n/s.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';

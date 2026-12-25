@@ -49,7 +49,7 @@ Future<void> main() async {
         prefsProvider.overrideWithValue(prefs),
         localStoreProvider.overrideWithValue(store),
       ],
-      child: const ElPayApp(),
+      child: const ElTolomApp(),
     ),
   );
 }

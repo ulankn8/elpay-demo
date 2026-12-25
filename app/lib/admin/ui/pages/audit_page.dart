@@ -65,7 +65,7 @@ class _AuditPageState extends ConsumerState<AuditPage> {
                   for (final a in list.skip(_page * per).take(per))
                     [
                       Text(dt(a.at), style: T.td),
-                      Text(s.orgs.where((o) => o.id == a.orgId).firstOrNull?.name ?? 'ЭлPay', style: T.td.copyWith(color: Brand.muted)),
+                      Text(s.orgs.where((o) => o.id == a.orgId).firstOrNull?.name ?? 'ElTolom', style: T.td.copyWith(color: Brand.muted)),
                       Text(a.who, style: T.td.copyWith(fontWeight: FontWeight.w600)),
                       Text(a.action, style: T.td, maxLines: 2, overflow: TextOverflow.ellipsis),
                     ],

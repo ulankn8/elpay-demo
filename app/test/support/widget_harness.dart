@@ -1,5 +1,5 @@
-import 'package:elpay/core/app_theme.dart';
-import 'package:elpay/core/l10n/s.dart';
+import 'package:eltolom/core/app_theme.dart';
+import 'package:eltolom/core/l10n/s.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-/// Обвязка виджет-тестов: ровно то окружение, которое даёт экрану `ElPayApp`,
+/// Обвязка виджет-тестов: ровно то окружение, которое даёт экрану `ElTolomApp`,
 /// но без маршрутизации и без настоящих SharedPreferences.
 ///
 /// Без неё каждый виджет-тест начинался бы с двадцати строк: тема (виджеты

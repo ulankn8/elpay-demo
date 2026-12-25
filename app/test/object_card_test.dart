@@ -1,5 +1,5 @@
-import 'package:elpay/data/models.dart';
-import 'package:elpay/features/home/object_card.dart';
+import 'package:eltolom/data/models.dart';
+import 'package:eltolom/features/home/object_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

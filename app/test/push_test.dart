@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:elpay/core/push.dart';
-import 'package:elpay/data/api/mock_api.dart';
-import 'package:elpay/state/providers.dart';
+import 'package:eltolom/core/push.dart';
+import 'package:eltolom/data/api/mock_api.dart';
+import 'package:eltolom/state/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/env.dart';
@@ -37,7 +37,7 @@ void main() {
   setUp(() => env = makeEnv());
   tearDown(() => env.dispose());
 
-  MockElPayApi mock() => env.api;
+  MockElTolomApi mock() => env.api;
 
   test('вошёл — телефон зарегистрирован на сервере с языком; вышел — снят', () async {
     final push = FakePush();

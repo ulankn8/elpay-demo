@@ -141,7 +141,7 @@ class MockAuthRepository extends AuthRepository {
 
   @override
   Uri telegramLoginUri(String requestId) =>
-      Uri.parse('https://t.me/elpay_bot?start=$requestId');
+      Uri.parse('https://t.me/eltolom_bot?start=$requestId');
 
   @override
   Future<Result<String>> telegramApproval(String requestId) async {

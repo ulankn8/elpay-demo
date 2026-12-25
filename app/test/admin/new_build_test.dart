@@ -1,9 +1,9 @@
-import 'package:elpay/admin/data/admin_store.dart';
-import 'package:elpay/admin/data/seed.dart';
-import 'package:elpay/admin/state/admin_state.dart';
-import 'package:elpay/admin/ui/admin_app.dart';
-import 'package:elpay/core/cache/local_store.dart';
-import 'package:elpay/core/clock.dart';
+import 'package:eltolom/admin/data/admin_store.dart';
+import 'package:eltolom/admin/data/seed.dart';
+import 'package:eltolom/admin/state/admin_state.dart';
+import 'package:eltolom/admin/ui/admin_app.dart';
+import 'package:eltolom/core/cache/local_store.dart';
+import 'package:eltolom/core/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
