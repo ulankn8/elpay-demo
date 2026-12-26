@@ -39,7 +39,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _enter() async {
     setState(() => _busy = true);
-    final r = await ref.read(actionsProvider).run((s) => s.signIn(_email.text, _code.text));
+    final r = await ref.read(actionsProvider).signIn(_email.text, _code.text);
     if (!mounted) return;
     setState(() {
       _busy = false;

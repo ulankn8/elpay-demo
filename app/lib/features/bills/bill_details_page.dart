@@ -63,6 +63,10 @@ class BillDetailsPage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (!b.paid && ref.watch(historyProvider).any((p) => p.refunded && p.billId == b.id)) ...[
+                    const SizedBox(height: 12),
+                    Tip(s.payRefundedBill, icon: Icons.undo_rounded, tone: ChipTone.warn),
+                  ],
                   SectionTitle(s.whatForTitle),
                   KeyValueBox([
                     if (object != null && object.address.isNotEmpty)
@@ -90,8 +94,10 @@ class BillDetailsPage extends ConsumerWidget {
                   const SizedBox(height: 10),
                   Text(s.requisitesHint,
                       style: context.t.labelSmall?.copyWith(color: c.muted, height: 1.45)),
-                  const SizedBox(height: 16),
-                  _AutopayRow(bill: b),
+                  if (!ref.watch(bankPayProvider)) ...[
+                    const SizedBox(height: 16),
+                    _AutopayRow(bill: b),
+                  ],
                 ],
               ),
             ),

@@ -98,6 +98,9 @@ abstract class BillsRepository {
     required String receiptNo,
   });
 
+  /// Служба вернула деньги: начисление снова не оплачено.
+  Future<Result<Bill>> reopen(String billId);
+
   /// Создать или обновить объект («Дом», «Родители»).
   Future<Result<PayObject>> saveObject(PayObject object);
 
@@ -276,6 +279,17 @@ class DefaultBillsRepository implements BillsRepository {
     await _writeBills(next);
     Log.i(_tag, 'оплачено начислений: ${ids.length - missing.length}, квитанция $receiptNo');
     return Ok([for (final b in next) if (ids.contains(b.id)) b]);
+  }
+
+  @override
+  Future<Result<Bill>> reopen(String billId) async {
+    final bills = _billsCache.read() ?? const <Bill>[];
+    final i = bills.indexWhere((b) => b.id == billId);
+    if (i < 0) return Fail(AppFailure.notFound('начисление $billId не найдено'));
+    final updated = bills[i].copyWith(paid: false);
+    await _writeBills([...bills]..[i] = updated);
+    Log.i(_tag, 'начисление $billId снова не оплачено: деньги вернули');
+    return Ok(updated);
   }
 
   @override

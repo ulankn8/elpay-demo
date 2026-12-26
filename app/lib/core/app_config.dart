@@ -6,8 +6,9 @@
 ///
 /// Адреса сервера по умолчанию нет намеренно: данные жителей не должны
 /// уйти на сервер, который никто не выбирал. Боевая сборка
-/// (`USE_MOCK=false`) без `API_BASE_URL` останавливается с ошибкой
-/// компиляции: [current] — константа, и `assert` ниже проверяет компилятор.
+/// (`USE_MOCK=false`) и сборка с настоящей оплатой (`PAYMENTS_ENABLED=true`)
+/// без `API_BASE_URL` останавливаются с ошибкой компиляции: [current] —
+/// константа, и `assert` ниже проверяет компилятор.
 class AppConfig {
   const AppConfig({
     required this.apiBaseUrl,
@@ -19,15 +20,22 @@ class AppConfig {
     this.updateManifestUrl = _updateUrl,
   }) : assert(useMockData || apiBaseUrl != '',
             'Боевая сборка (USE_MOCK=false) требует адрес сервера: '
+            '--dart-define=API_BASE_URL=https://…'),
+        assert(!paymentsEnabled || apiBaseUrl != '',
+            'Настоящая оплата (PAYMENTS_ENABLED=true) требует адрес сервера: '
             '--dart-define=API_BASE_URL=https://…');
 
-  /// Адрес боевого сервера. В демо пустой: сеть не используется.
+  /// Адрес сервера. В демо пустой: сеть не используется. Веб-сборке,
+  /// которая лежит на том же сервере, хватает относительного («/api»).
   final String apiBaseUrl;
 
   /// true — данные берутся из демо-реестра, сеть не нужна.
   final bool useMockData;
 
-  /// Платёжный шлюз не подключён: false — оплата идёт заглушкой.
+  /// true — оплата настоящая, через сервер [apiBaseUrl]; false — заглушка.
+  ///
+  /// От [useMockData] не зависит: пока начислений на сервере нет, счета
+  /// остаются демонстрационными, а деньги по ним идут настоящие.
   final bool paymentsEnabled;
 
   /// Боевой вход по SMS и Telegram: false — код из демо (4815).

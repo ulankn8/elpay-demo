@@ -42,7 +42,8 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final all = ref.watch(historyProvider);
+    // Возвращённое службой – не расход.
+    final all = ref.watch(historyProvider).where((p) => !p.refunded);
 
     final list = all.where((p) => _inPeriod(p, _anchor)).toList();
     final prevAnchor =

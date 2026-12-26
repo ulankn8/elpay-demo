@@ -128,11 +128,14 @@ class _NewPaymentPageState extends ConsumerState<NewPaymentPage> {
     // '31-01187') — в квитанцию и историю уходит он, а не то, как напечатали.
     final acc = _mask.normalize(_account.text);
     _account.text = acc;
+    // За какой месяц долг, знает служба: сервер возьмёт самый старый.
+    final period = ref.read(bankPayProvider) ? '' : '${monthName(now.month)} ${now.year}';
     openPaySheet(
       context,
       ref,
       amount: _sum,
       bills: const [],
+      to: PayRecipient(providerId: p.id, account: acc, title: p.subtitle, period: period),
       records: [
         Payment(
           // id выдаёт IdGen, а не 'np-${millisecondsSinceEpoch}': такие id
@@ -145,7 +148,7 @@ class _NewPaymentPageState extends ConsumerState<NewPaymentPage> {
           methodId: '',
           receiptNo: '',
           account: acc,
-          period: '${monthName(now.month)} ${now.year}',
+          period: period,
         ),
       ],
     );

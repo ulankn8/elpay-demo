@@ -2,7 +2,7 @@
 
 Документ для того, кто будет писать код дальше: где что лежит, по каким
 правилам добавляется новое и что нужно поменять, когда появятся боевой
-бэкенд и платёжный шлюз.
+бэкенд и вход.
 
 ## Слои
 
@@ -116,20 +116,21 @@ flutter build apk --dart-define=API_BASE_URL="$API_BASE_URL" \
 сервер. Демо (без флагов) адреса не требует.
 
 `AppConfig` (`lib/core/app_config.dart`) читает `--dart-define` и решает,
-какую реализацию отдаст `apiProvider`. Там же флаги `PAYMENTS_ENABLED` и
-`REAL_AUTH_ENABLED` — ими включаются боевой шлюз и боевой вход, когда
-появятся их реализации.
+какую реализацию отдаст `apiProvider`. Там же флаг `PAYMENTS_ENABLED` — он
+включает оплату через сервер (`README.md`, раздел «Оплата через банк») и от
+`USE_MOCK` не зависит, — и `REAL_AUTH_ENABLED` для боевого входа, когда
+появится его реализация.
 
 ### Что ещё остаётся заглушкой
 
 | Что | Где | Чем заменить |
 |---|---|---|
 | Вход по SMS и Telegram | `data/auth_repository.dart` | реализация `AuthRepository` поверх своего OTP-сервиса |
-| Оплата | `data/payments_repository.dart` | реализация `PaymentsRepository` поверх эквайринга |
 | Push | `core/push.dart`, `state/push.dart` | `FirebasePushService` вместо `NoPushService` (см. `RELEASE.md`) |
 
 Оба подставляются одной строкой в `lib/state/providers.dart` — экраны
-оплаты и входа трогать не придётся.
+трогать не придётся. Оплата без `PAYMENTS_ENABLED` тоже отвечает заглушкой
+(`StubPaymentsRepository`): это демо-режим, а не долг.
 
 ## Добавить новую фичу
 
@@ -147,5 +148,5 @@ flutter build apk --dart-define=API_BASE_URL="$API_BASE_URL" \
 
 ```bash
 flutter analyze      # должно быть «No issues found»
-flutter test         # 43 теста: core, репозитории, подключение счетов, экраны
+flutter test         # core, репозитории, подключение счетов, экраны
 ```

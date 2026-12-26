@@ -12,7 +12,10 @@ import '../shell.dart';
 
 /// Службы пилота. У Ошводоканала цифры живые — из его реестра.
 class OrgsPage extends ConsumerWidget {
-  const OrgsPage({super.key});
+  const OrgsPage({super.key, this.back});
+
+  /// Чем кончилось подключение, если сервер не узнал, чья это была служба.
+  final String? back;
 
   Future<void> _new(BuildContext context, WidgetRef ref) async {
     final name = TextEditingController();
@@ -106,6 +109,13 @@ class OrgsPage extends ConsumerWidget {
 
     return PageBody(
       children: [
+        if (back == 'error') ...[
+          const Note(
+            tone: Tone.bad,
+            child: Text('Подключить не получилось. Откройте службу и нажмите «Подключить ElTolom» ещё раз.'),
+          ),
+          const SizedBox(height: 14),
+        ],
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
