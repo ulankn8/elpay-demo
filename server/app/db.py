@@ -1,4 +1,4 @@
-"""База: подключения служб, начатые подключения и платежи. Один файл SQLite, один процесс сервера."""
+"""База: подключения служб, начисления и платежи. Один файл SQLite, один процесс сервера."""
 
 from __future__ import annotations
 
@@ -6,7 +6,18 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import JSON, Connection, DateTime, LargeBinary, String, TypeDecorator, event, inspect, text
+from sqlalchemy import (
+    JSON,
+    Connection,
+    DateTime,
+    LargeBinary,
+    String,
+    TypeDecorator,
+    UniqueConstraint,
+    event,
+    inspect,
+    text,
+)
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -68,6 +79,31 @@ class Asked(Base):
     created_at: Mapped[datetime]
 
 
+class Bill(Base):
+    """Начисление. Строки пишет только app/bills.py."""
+
+    __tablename__ = "bills"
+    # Номер удалённой строки не повторяем: по нему платежи знают своё начисление.
+    __table_args__ = (UniqueConstraint("org", "account_key", "period"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org: Mapped[str] = mapped_column(String(20))
+    account_key: Mapped[str] = mapped_column(String(40))  # номер без дефисов и пробелов: по нему ищем
+    account: Mapped[str] = mapped_column(String(40))  # номер, как его пишет служба
+    period: Mapped[str] = mapped_column(String(40))
+    tyiyn: Mapped[int]  # начислено всего, без вычета оплат
+    demo: Mapped[bool]
+
+
+class Share(Base):
+    """Второй телефон платит за то же начисление: по своему ключу он видит уже начатый платёж."""
+
+    __tablename__ = "shares"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    payment_id: Mapped[int]
+
+
 class Payment(Base):
     __tablename__ = "payments"
 
@@ -91,6 +127,7 @@ class Payment(Base):
     checked_at: Mapped[datetime]
     paid_at: Mapped[datetime | None]
     decided_at: Mapped[datetime | None]  # когда узнали, что решила служба; сняла отметку – снова пусто
+    bill_id: Mapped[int | None] = mapped_column(index=True)  # какое начисление оплачивают
 
 
 def _pragmas(connection: Any, _: Any) -> None:
@@ -115,6 +152,8 @@ def _create(connection: Connection) -> None:
                     raise RuntimeError(f"база от слишком старой версии: в {table.name} нет {column.name}")
                 kind = column.type.compile(connection.dialect)
                 connection.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {column.name} {kind}"))
+        for index in table.indexes:
+            index.create(connection, checkfirst=True)
 
 
 async def open_db(folder: Path) -> tuple[AsyncEngine, Sessions]:

@@ -228,8 +228,11 @@ async def test_database_of_the_previous_version(tmp_path):
     """Обновление ставят поверх готовой базы: новых столбцов в ней ещё нет."""
     engine, _ = await open_db(tmp_path)
     await engine.dispose()
-    new = (("links", "bank"), ("links", "bank_at"), ("asked", "code"), ("payments", "decided_at"))
+    new = (
+        ("links", "bank"), ("links", "bank_at"), ("asked", "code"), ("payments", "decided_at"), ("payments", "bill_id"),
+    )
     with sqlite3.connect(tmp_path / "app.db") as base:
+        base.execute("DROP INDEX ix_payments_bill_id")
         for table, column in new:
             base.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
         base.execute(
@@ -244,6 +247,7 @@ async def test_database_of_the_previous_version(tmp_path):
             link.bank = True
         await engine.dispose()
     with sqlite3.connect(tmp_path / "app.db") as base:
+        base.execute("DROP INDEX ix_payments_bill_id")  # есть снова: без неё эта строка упадёт
         base.execute("ALTER TABLE links DROP COLUMN current")
     with pytest.raises(RuntimeError, match="links нет current"):
         await open_db(tmp_path)

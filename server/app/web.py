@@ -23,11 +23,11 @@ from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import select, text
 from starlette.exceptions import HTTPException
 
-from app import links
+from app import bills, links
 from app.config import get_settings
 from app.db import Link, Payment, open_db
 from app.gateway import Gateway
-from app.payments import KeyTaken, NotReady, Payments, shown
+from app.payments import AnotherAmount, KeyTaken, NothingToPay, NotReady, OldAmount, Payments, shown
 from app.security import SESSION_HOURS, Limiter, Staff
 from app.services import ADMIN_DOMAIN, BY_DOMAIN, BY_ORG, BY_PROVIDER, SERVICES, Service
 
@@ -37,8 +37,8 @@ _KEY = re.compile(r"[A-Za-z0-9._\-]{20,100}")
 
 
 class Refused(Exception):
-    def __init__(self, status: int, field: str, message: str) -> None:
-        self.status, self.field, self.message = status, field, message
+    def __init__(self, status: int, field: str, message: str, **more: Any) -> None:
+        self.status, self.answer = status, {"field": field, "message": message, **more}
 
 
 def _clean(value: Any) -> Any:
@@ -66,11 +66,11 @@ class NewPayment(BaseModel):
 pay = APIRouter(prefix="/api")
 
 
-def _payment(p: Payment) -> dict[str, Any]:
+def _payment(p: Payment, key: str) -> dict[str, Any]:
     service = BY_ORG[p.org]
     return {
-        "id": p.key, "status": shown(p), "providerId": service.provider_id, "account": p.account,
-        "title": service.title, "amount": p.tyiyn / 100, "receiptNo": p.receipt_no, "test": p.test,
+        "id": key, "status": shown(p), "providerId": service.provider_id, "account": p.account,
+        "title": service.title, "period": p.period, "amount": p.tyiyn / 100, "receiptNo": p.receipt_no, "test": p.test,
         "checkoutUrl": p.checkout_url, "qrData": p.qr_data, "banks": p.banks,
         "createdAt": _time(p.created_at), "expiresAt": _time(p.expires_at), "paidAt": _time(p.paid_at),
     }
@@ -104,9 +104,16 @@ async def create_payment(
         )
     except NotReady:
         raise Refused(409, "providerId", f"{service.title}: приём оплаты ещё не подключён") from None
+    except NothingToPay:
+        raise Refused(409, "account", f"{service.title}: начислений по этому счёту нет") from None
+    except AnotherAmount as error:
+        due = error.tyiyn / 100
+        raise Refused(409, "amount", f"К оплате {due:.2f} сом", value=due) from None
+    except OldAmount:
+        raise Refused(409, "started", f"{service.title}: этот счёт уже оплачивают по прежней сумме") from None
     except KeyTaken:
         raise Refused(400, "Idempotency-Key", "С этим ключом уже создан другой платёж") from None
-    return _payment(payment)
+    return _payment(payment, idempotency_key)
 
 
 @pay.get("/payments/{key}")
@@ -114,7 +121,7 @@ async def get_payment(request: Request, key: str) -> dict[str, Any]:
     payment = await request.app.state.payments.fresh(key)
     if not payment:
         raise Refused(404, "id", "Такого платежа нет")
-    return _payment(payment)
+    return _payment(payment, key)
 
 
 # ── кабинет служб ─────────────────────────────────────────────────────
@@ -253,7 +260,7 @@ async def on_event(
         ))
     if payment:
         attention = (event.get("attention") or {}).get("reason")
-        if not await request.app.state.payments.heard(payment, data, attention):
+        if not await request.app.state.payments.heard(payment, event["event"], data, attention):
             return Response(status_code=503)  # шлюз пришлёт ещё раз
     else:
         log.warning("%s: уведомление о незнакомом платеже %s", org, data["order_id"])
@@ -293,6 +300,7 @@ def create_app(gateway_transport: httpx.AsyncBaseTransport | None = None) -> Fas
         # Мобильный оператор выпускает много людей с одного адреса, поэтому платежей можно больше.
         app.state.pay_limit, app.state.login_limit = Limiter(200, 600), Limiter(30, 600)
         await links.forget_unreadable(app.state.sessions)
+        await bills.seed_demo(app.state.sessions, on=bool(settings.demo_code))
         app.state.payments.recheck()
         yield
         await app.state.payments.close()
@@ -303,7 +311,7 @@ def create_app(gateway_transport: httpx.AsyncBaseTransport | None = None) -> Fas
 
     @app.exception_handler(Refused)
     async def refused(_: Request, error: Refused) -> Response:
-        return JSONResponse({"field": error.field, "message": error.message}, error.status)
+        return JSONResponse(error.answer, error.status)
 
     @app.exception_handler(RequestValidationError)
     async def wrong(_: Request, error: RequestValidationError) -> Response:

@@ -1,4 +1,4 @@
-"""Платежи из приложения. Один платёж – одна служба и один лицевой счёт."""
+"""Платежи из приложения. Один платёж – одно начисление: на всех телефонах он общий."""
 
 from __future__ import annotations
 
@@ -10,12 +10,13 @@ from collections.abc import Coroutine
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from weakref import WeakValueDictionary
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, func, select, true, update
 from sqlalchemy.exc import IntegrityError
 
-from app import links
-from app.db import Link, Payment, Sessions, now
+from app import bills, links
+from app.db import Bill, Link, Payment, Sessions, Share, now
 from app.gateway import Gateway, GatewayError, NoAnswer
 from app.services import BY_ORG, Service
 
@@ -31,6 +32,9 @@ CREATE_FOR = timedelta(minutes=10)  # за это время шлюз точно
 LATE_FOR = timedelta(hours=1)  # банк может сообщить об оплате с опозданием, шлюз ждёт до часа
 RECHECK_FOR = timedelta(days=30)  # сколько дней спрашиваем о закрытых платежах
 DECIDED_FOR = timedelta(days=3)  # отметку, поставленную по ошибке, служба за это время успеет исправить
+ASK_PAID_EVERY = timedelta(days=1)  # о возврате шлюз сообщает сам, спрашиваем на случай потерянного уведомления
+CLOSED_FOR = timedelta(days=1)  # сколько ждём поздних денег по закрытой попытке, прежде чем начать новую без вопроса
+DEMO_PAID_FOR = timedelta(minutes=15)  # демо-счета общие для всех гостей: после тестовой оплаты открываем их снова
 
 # Из какого состояния в какое можно: уведомления приходят повторно и не по порядку.
 FROM = {
@@ -38,10 +42,10 @@ FROM = {
     "expired": ("creating", "waiting"),
     "failed": ("creating", "waiting"),
     "check": ("creating", "waiting", "expired", "failed", "refunded"),
-    "refunded": ("creating", "waiting", "expired", "failed", "check"),
+    "refunded": ("creating", "waiting", "expired", "failed", "check", "paid"),
     "paid": ("creating", "waiting", "expired", "failed", "check", "refunded"),
 }
-# Что служба решила о спорном платеже в кабинете ElTolom. Уведомления об этом нет, поэтому спрашиваем.
+# Отметка службы в кабинете ElTolom: спорные деньги приняла или деньги вернула.
 BY_SERVICE = {"accepted": "paid", "refunded": "refunded"}
 BY_GATEWAY = {"CREATED": "waiting", "COMMITTED": "paid", "EXPIRED": "expired", "FAILED": "failed", "ATTENTION": "check"}
 
@@ -50,13 +54,16 @@ QUERY = "/v1/payments/query"
 
 
 def unsettled() -> ColumnElement[bool]:
-    """Спорные платежи и те, где служба только что поставила отметку: её можно снять или поменять."""
+    """О чём ещё спрашивать шлюз, хотя деньги уже пришли: служба могла поставить отметку или снять её."""
     twice = (Payment.status == "paid") & (Payment.reason == "double_payment")
     # Старый спор служба тоже может закрыть, но о нём хватит одного вопроса в сутки.
     often = (Payment.created_at > now() - RECHECK_FOR) | (Payment.checked_at < now() - timedelta(days=1))
     # Срок считаем до последнего вопроса: если три дня никто не спрашивал, спросим ещё раз.
     decided = func.julianday(Payment.checked_at) - func.julianday(Payment.decided_at) < DECIDED_FOR.days
-    return (((Payment.status == "check") | twice) & often) | decided
+    paid = (Payment.status == "paid") & (Payment.created_at > now() - RECHECK_FOR)
+    return (((Payment.status == "check") | twice) & often) | decided | (
+        paid & (Payment.checked_at < now() - ASK_PAID_EVERY)
+    )
 
 
 class NotReady(Exception):
@@ -67,6 +74,22 @@ class KeyTaken(Exception):
     """Тот же ключ, а платёж другой."""
 
 
+class NothingToPay(Exception):
+    """Начислений по этому счёту нет."""
+
+
+class AnotherAmount(Exception):
+    """К оплате другая сумма: её человек должен увидеть до оплаты."""
+
+    def __init__(self, tyiyn: int) -> None:
+        super().__init__(tyiyn)
+        self.tyiyn = tyiyn
+
+
+class OldAmount(Exception):
+    """По этому начислению уже показан QR на прежнюю сумму. Пока он жив, второй нельзя: могут оплатить оба."""
+
+
 class Payments:
     def __init__(self, sessions: Sessions, gateway: Gateway) -> None:
         self._sessions, self._gateway = sessions, gateway
@@ -75,6 +98,7 @@ class Payments:
         self._rechecks: set[asyncio.Task[Any]] = set()
         self._bank_names: dict[str, str] = {}
         self._heard: Counter[int] = Counter()  # сколько уведомлений пришло о платеже
+        self._locks: WeakValueDictionary[int, asyncio.Lock] = WeakValueDictionary()  # по одному на начисление
 
     async def close(self) -> None:
         # Недосозданные платежи не теряются: о них шлюз спросят при следующем обращении.
@@ -85,7 +109,11 @@ class Payments:
 
     async def find(self, key: str) -> Payment | None:
         async with self._sessions() as session:
-            return await session.scalar(select(Payment).where(Payment.key == key))
+            own = await session.scalar(select(Payment).where(Payment.key == key))
+            if own and own.status in ("paid", "check"):
+                return own  # заплатили и по своему QR: об этих деньгах важнее сказать
+            shared = select(Share.payment_id).where(Share.key == key)
+            return await session.scalar(select(Payment).where(Payment.id.in_(shared))) or own
 
     async def last(self, org: str, limit: int = 50) -> list[Payment]:
         """Последние платежи службы. О спорных сначала спрашиваем: их могли разобрать в кабинете ElTolom."""
@@ -102,42 +130,107 @@ class Payments:
         self, key: str, service: Service, account: str, amount: Decimal, title: str, period: str
     ) -> Payment:
         tyiyn = int(amount * 100)
-        payment = await self.find(key)
-        if not payment:
-            link = await links.find(self._sessions, service.org)
-            if not link or not link.works:
-                raise NotReady
-            moment = now()
-            payment = Payment(
-                key=key, receipt_no=f"{moment:%y%m%d}-{secrets.token_hex(3).upper()}", org=service.org,
-                program_id=link.program_id, account=account, title=title, period=period, tyiyn=tyiyn,
-                status="creating", test=link.test,
-                created_at=moment, expires_at=moment + LIFETIME, checked_at=moment,
-            )
-            try:
-                async with self._sessions.begin() as session:
-                    session.add(payment)
-            except IntegrityError:  # тот же ключ пришёл двумя запросами сразу
-                payment = await self.find(key)
-                if not payment:
-                    raise
-            else:
-                self._place(payment)
-        if (payment.org, payment.account, payment.tyiyn) != (service.org, account, tyiyn):
+        payment = await self.find(key) or await self._take(key, service, account, tyiyn, title, period)
+        same = payment.org == service.org and bills.account_key(payment.account) == bills.account_key(account)
+        if not same or (payment.key == key and payment.tyiyn != tyiyn):
             raise KeyTaken
         if task := self._placing.get(payment.id):
             await asyncio.wait([task], timeout=ANSWER_IN)
-        payment = await self._get(payment.id)
+        payment = await self._covered(key, await self._get(payment.id))
         if payment.status == "failed" and payment.reason == "not_ready":
             raise NotReady
+        return payment
+
+    async def _covered(self, key: str, payment: Payment) -> Payment:
+        """Пока ждали оплату, деньги за это начисление пришли по другому платежу: этот QR больше не показываем."""
+        if not payment.bill_id or shown(payment) not in ("creating", "waiting"):
+            return payment
+        others = select(Payment).where(
+            Payment.bill_id == payment.bill_id, Payment.test == payment.test, Payment.id != payment.id
+        ).order_by(Payment.id)
+        async with self._sessions() as session:
+            bill = await session.get(Bill, payment.bill_id)
+            money = [p for p in await session.scalars(others) if bill and _money(p, bill)]
+        if not money or sum(p.tyiyn for p in money) < bill.tyiyn:
+            return payment
+        return await self._share(key, money[-1])
+
+    async def _take(self, key: str, service: Service, account: str, tyiyn: int, title: str, period: str) -> Payment:
+        """Платёж за начисление. Его уже оплатили или оплачивают с другого телефона – тот же самый, иначе новый."""
+        link = await links.find(self._sessions, service.org)
+        if not link or not link.works:
+            raise NotReady
+        settled = None
+        for bill in await bills.find(self._sessions, service.org, account, period):
+            async with self._locks.setdefault(bill.id, asyncio.Lock()):
+                if known := await self.find(key):  # тот же ключ пришёл двумя запросами сразу
+                    return known
+                payments = await self._attempts(bill, link)
+                money = [p for p in payments if _money(p, bill)]
+                left = bill.tyiyn - sum(p.tyiyn for p in money)
+                if left <= 0:
+                    settled = money[-1] if money else settled
+                    continue
+                if left != tyiyn:
+                    raise AnotherAmount(left)
+                # О платежах отключённого магазина шлюз больше не скажет: их QR другим телефонам не даём.
+                async with self._sessions() as session:
+                    works = set(await session.scalars(
+                        select(Link.program_id).where(Link.org == service.org, Link.works)))
+                going = [p for p in payments if shown(p) in ("creating", "waiting") and p.program_id in works]
+                if any(p.tyiyn != left for p in going):
+                    raise OldAmount
+                if going:
+                    return await self._share(key, going[-1])
+                return await self._new(key, link, bill, title, period, left)
+        if settled:
+            return await self._share(key, settled)
+        raise NothingToPay
+
+    async def _attempts(self, bill: Bill, link: Link) -> list[Payment]:
+        """Все попытки оплатить начисление. О тех, где деньги ещё могли прийти, сначала спрашиваем."""
+        # Тестовая оплата настоящего долга не закрывает, и наоборот.
+        query = select(Payment).where(Payment.bill_id == bill.id, Payment.test == link.test).order_by(Payment.id)
+        unsure = Payment.status.in_(("creating", "waiting", "check")) | (
+            Payment.status.in_(("expired", "failed")) & (Payment.created_at > now() - CLOSED_FOR)
+        )
+        async with self._sessions() as session:
+            asked = list(await session.scalars(query.where(unsure)))
+        await asyncio.gather(*(self._fresh(p) for p in asked))
+        async with self._sessions() as session:
+            return list(await session.scalars(query))
+
+    async def _share(self, key: str, payment: Payment) -> Payment:
+        async with self._sessions.begin() as session:
+            await session.merge(Share(key=key, payment_id=payment.id))
+        return payment
+
+    async def _new(self, key: str, link: Link, bill: Bill, title: str, period: str, tyiyn: int) -> Payment:
+        moment = now()
+        payment = Payment(
+            key=key, receipt_no=f"{moment:%y%m%d}-{secrets.token_hex(3).upper()}", org=bill.org,
+            program_id=link.program_id, account=bill.account, title=title, period=bill.period or period, tyiyn=tyiyn,
+            status="creating", test=link.test, bill_id=bill.id,
+            created_at=moment, expires_at=moment + LIFETIME, checked_at=moment,
+        )
+        try:
+            async with self._sessions.begin() as session:
+                session.add(payment)
+        except IntegrityError as error:  # с тем же ключом как раз начали платить другому счёту
+            raise KeyTaken from error
+        self._place(payment)
         return payment
 
     async def fresh(self, key: str) -> Payment | None:
         """Платёж со свежим состоянием. Уведомление могло потеряться, поэтому спрашиваем и сами."""
         payment = await self.find(key)
-        if not payment or payment.id in self._placing or payment.status == "paid":
+        return await self._covered(key, await self._fresh(payment)) if payment else None
+
+    async def _fresh(self, payment: Payment) -> Payment:
+        if payment.id in self._placing:
             return payment
-        every = ASK_EVERY if payment.status in ("creating", "waiting") else ASK_CLOSED_EVERY
+        every = {"creating": ASK_EVERY, "waiting": ASK_EVERY, "paid": ASK_PAID_EVERY}.get(
+            payment.status, ASK_CLOSED_EVERY)
         if payment.id not in self._asking and await self._my_turn(payment, every):
             task = asyncio.create_task(self._ask_about(payment))
             self._asking[payment.id] = task
@@ -156,13 +249,14 @@ class Payments:
         """Спросить шлюз обо всём, что не оплачено: пропущенные уведомления он досылает только за сутки."""
         self._background(self._recheck(org))
 
-    async def heard(self, payment: Payment, data: dict[str, Any], attention: str | None) -> bool:
+    async def heard(self, payment: Payment, event: str, data: dict[str, Any], attention: str | None) -> bool:
         """Пришло уведомление. False – разобраться не вышло, пусть шлюз пришлёт его ещё раз."""
         self._heard[payment.id] += 1
-        if not payment.decided_at:
-            await self.apply(payment, data, attention=attention)
-            return True
-        # Служба уже решила, что делать с платежом, а в уведомлении об этом нет: оно могло быть и старым,
+        if not payment.decided_at and event != "payment.resolved":
+            await self.apply(payment, data, attention=attention, unmarked=True)
+            if not (await self._get(payment.id)).decided_at:
+                return True
+        # Служба ставит отметку, снимает и меняет, а уведомления приходят не по порядку: это могло быть и старым,
         # и о новых деньгах. Поэтому верим только свежему ответу шлюза.
         task = self._background(self._ask_about(payment, attention))
         await asyncio.wait([task], timeout=LOOK_IN)
@@ -189,17 +283,19 @@ class Payments:
 
     async def apply(
         self, payment: Payment, data: dict[str, Any], *,
-        banks: list[dict[str, str]] | None = None, attention: str | None = None,
+        banks: list[dict[str, str]] | None = None, attention: str | None = None, unmarked: bool = False,
     ) -> None:
         """Записать то, что шлюз сказал о платеже: в ответе на запрос или в уведомлении.
 
-        `attention` – причина из уведомления: у платежа, который уже на проверке, `reason` остаётся прежним."""
+        `attention` – причина из уведомления: у платежа, который уже на проверке, `reason` остаётся прежним.
+        `unmarked` – писать, только если службы отметки ещё нет: она могла прийти, пока мы разбирали это."""
         status = BY_GATEWAY.get(data["status"])
         if not status:
             raise ValueError(f"незнакомое состояние {data['status']}")
         values: dict[str, Any] = {"status": status, "reason": data.get("reason")}
         decided = data.get("resolution")
-        if status == "check" and decided:
+        # У оплаченного дважды (`reason`) вернули лишнее, сам счёт оплачен.
+        if decided and (status == "check" or (decided == "refunded" and not data.get("reason"))):
             status = BY_SERVICE[decided]
             values = {"status": status, "reason": None}
         # Чужая сумма или другой режим – повод для человека, а не для квитанции.
@@ -215,16 +311,17 @@ class Payments:
                 "banks": banks or [],
             }
         may = Payment.status.in_(FROM[values["status"]])
-        if values["status"] in ("check", "refunded"):
-            # «Оплачен» по отметке службы – не окончательно: отметку сняли или поменяли.
+        if values["status"] == "check":
+            # «Оплачен» по отметке службы – не окончательно: отметку сняли.
             may |= (Payment.status == "paid") & Payment.decided_at.is_not(None)
         decided_at = func.coalesce(Payment.decided_at, now()) if decided else None
+        this = (Payment.id == payment.id) & (Payment.decided_at.is_(None) if unmarked else true())
         async with self._sessions.begin() as session:
-            query = update(Payment).where(Payment.id == payment.id, may)
+            query = update(Payment).where(this, may)
             changed = (await session.execute(query.values(**values, decided_at=decided_at))).rowcount
             # Платёж уже закрыт, а деньги пришли ещё раз. Служба разобралась – отметку снимаем.
             twice = "double_payment" in (data.get("reason"), attention)
-            closed = update(Payment).where(Payment.id == payment.id, Payment.status.in_(("paid", "check")))
+            closed = update(Payment).where(this, Payment.status.in_(("paid", "check")))
             if twice and not decided:
                 await session.execute(closed.values(reason="double_payment", decided_at=None))
             elif decided:
@@ -313,6 +410,13 @@ class Payments:
             except (GatewayError, NoAnswer, TimeoutError, KeyError, TypeError) as error:
                 log.warning("названия банков не пришли: %r", error)
         return [{"id": code, "title": self._bank_names.get(code, code), "url": url} for code, url in app_links.items()]
+
+
+def _money(payment: Payment, bill: Bill) -> bool:
+    """Деньги за начисление пришли. Спорные тоже: пока служба не решила, второй раз платить нельзя."""
+    if payment.status not in ("paid", "check"):
+        return False
+    return not bill.demo or (payment.paid_at or payment.created_at) > now() - DEMO_PAID_FOR
 
 
 def shown(payment: Payment) -> str:

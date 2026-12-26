@@ -20,6 +20,7 @@ import httpx  # noqa: E402
 import pytest  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
+from app.db import now  # noqa: E402
 from app.gateway import signature  # noqa: E402
 from app.web import create_app  # noqa: E402
 
@@ -96,7 +97,7 @@ class FakeGate:
         return payment
 
     def event(self, order_id: str, status: str, name: str = "payment.committed", **change) -> tuple[bytes, dict]:
-        paid = {"committed_at": "2026-12-25T15:02:11Z"} if status != "EXPIRED" else {}
+        paid = {"committed_at": f"{now():%Y-%m-%dT%H:%M:%SZ}"} if status != "EXPIRED" else {}
         self.payments[order_id] |= {"status": status, **paid, **change}
         return self.signed({"event": name, "event_id": secrets.token_hex(4), "data": self.payments[order_id]})
 

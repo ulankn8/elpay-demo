@@ -7,7 +7,7 @@ from datetime import timedelta
 import httpx
 import pytest
 
-from app import payments
+from app import bills, payments
 from app.config import get_settings
 from app.db import Payment
 from app.security import Limiter
@@ -33,7 +33,7 @@ async def test_payment_from_qr_to_receipt(connected, phone, gate):
     path, sent = next(a for a in gate.asked if a[0] == "/v1/payments")
     assert sent["amount"] == "205.00" and sent["order_id"] == made["receiptNo"]
     assert sent["description"] == "Ошводоканал, лицевой счёт 31-00562, сентябрь 2026"
-    body, headers = gate.event(made["receiptNo"], "COMMITTED")
+    body, headers = gate.event(made["receiptNo"], "COMMITTED", committed_at="2026-12-25T15:02:11Z")
     assert (await phone.post(EVENTS, content=body, headers=headers)).status_code == 200
     paid = await phone.look()
     assert (paid["status"], paid["paidAt"]) == ("paid", "2026-12-25T15:02:11Z")
@@ -271,7 +271,8 @@ async def connect(person, gate, shop):
 
 
 async def test_old_qr_is_counted_after_connecting_another_shop(app, connected, phone, gate):
-    by_event, by_asking = (await phone.pay()).json(), (await phone.pay(KEY + "2")).json()
+    by_event = (await phone.pay()).json()
+    by_asking = (await phone.pay(KEY + "2", account="31-01187", amount="150.00")).json()
     await connect(connected, gate, "p-2")
     body, headers = gate.event(by_event["receiptNo"], "COMMITTED")
     assert (await phone.post(EVENTS, content=body, headers=headers)).status_code == 200
@@ -280,7 +281,8 @@ async def test_old_qr_is_counted_after_connecting_another_shop(app, connected, p
     async with app.state.sessions.begin() as session:
         (await session.get_one(Payment, 2)).checked_at -= timedelta(seconds=10)
     assert (await phone.look(KEY + "2"))["status"] == "paid"
-    new = (await phone.pay(KEY + "3")).json()
+    await bills.put(app.state.sessions, "ovk", "31-00001", 100_00)
+    new = (await phone.pay(KEY + "3", account="31-00001", amount="100.00")).json()
     assert gate.owner[new["receiptNo"]] == "p-2"
     assert (await connected.get("/api/cabinet/eltolom?org=ovk")).json()["status"] == "on"
 
@@ -316,7 +318,7 @@ async def cabinet_row(app, connected) -> tuple[str, str | None]:
 @pytest.mark.parametrize(("decided", "status"), [("accepted", "paid"), ("refunded", "refunded")])
 @pytest.mark.parametrize("asks", ["phone", "cabinet", "restart"])
 async def test_service_settled_the_payment_in_eltolom(app, connected, phone, gate, decided, status, asks):
-    """Уведомления о решении службы нет, поэтому узнать можно, только спросив."""
+    """Уведомление о решении службы потерялось: узнаём, спросив."""
     number = (await phone.pay()).json()["receiptNo"]
     body, headers = gate.event(number, "ATTENTION", "payment.attention", reason="paid_after_expiry")
     await phone.post(EVENTS, content=body, headers=headers)
@@ -469,8 +471,8 @@ async def test_both_sites_open_with_and_without_the_slash(gate, tmp_path):
         settings.site = None
 
 
-async def disputed(phone, gate, key: str = "payments.pay-0123456789abcdef") -> str:
-    number = (await phone.pay(key)).json()["receiptNo"]
+async def disputed(phone, gate, key: str = "payments.pay-0123456789abcdef", **change) -> str:
+    number = (await phone.pay(key, **change)).json()["receiptNo"]
     body, headers = gate.event(number, "ATTENTION", "payment.attention", reason="amount_mismatch")
     await phone.post(EVENTS, content=body, headers=headers)
     return number
@@ -556,7 +558,8 @@ async def test_late_answer_does_not_hide_the_second_payment(app, connected, phon
 
 async def test_open_cabinets_ask_once_a_minute(app, connected, phone, gate):
     for i in range(5):
-        await disputed(phone, gate, f"payments.pay-0123456789abcde{i}")
+        await bills.put(app.state.sessions, "ovk", f"31-0000{i}", 205_00)
+        await disputed(phone, gate, f"payments.pay-0123456789abcde{i}", account=f"31-0000{i}")
         await move(app, i + 1, checked_at=61)
     asked = len(gate.asked)
     await asyncio.gather(*(connected.get("/api/cabinet/payments?org=ovk") for _ in range(8)))
