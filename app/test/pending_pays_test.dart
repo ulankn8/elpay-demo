@@ -13,6 +13,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/env.dart';
 import 'support/fixtures.dart';
 import 'support/pay_server.dart';
+import 'support/probe_api.dart';
+
+/// Начисления долго читаются и не прочитываются.
+class _SlowBills extends ProbeElTolomApi {
+  _SlowBills(super.inner);
+  final gate = Completer<void>();
+
+  @override
+  Future<List<Bill>> bills({String? objectId, String? cursor, int limit = 100}) async {
+    await gate.future;
+    throw const AppFailure.network();
+  }
+}
 
 /// Незаконченный платёж: переживает перезапуск, доводится до конца один раз
 /// и не даёт завести второй по тому же счёту.
@@ -110,6 +123,41 @@ void main() {
 
     await pays.start(to: water, record: record(300));
     expect(server.orders, hasLength(2));
+  });
+
+  test('два месяца на одну сумму: оплата по номеру закрывает старый, счёт за новый остаётся', () async {
+    server.months['31-00562'] = ['август 2026', 'сентябрь 2026'];
+    final c = await open(env);
+    final pays = c.read(pendingPaysProvider.notifier);
+    final typed = (await pays.start(to: water, record: record(205))).valueOrNull!;
+    final own = (await pays.start(to: water.withPeriod('сентябрь 2026'), record: record(205), billId: 'water-1'))
+        .valueOrNull!;
+    expect((typed.to.period, own.order!.period), ('август 2026', 'сентябрь 2026'));
+
+    server.turn(typed.key.value, 'paid');
+    await pays.sweep();
+    expect(bill(c).paid, isFalse);
+    server.turn(own.key.value, 'paid');
+    await pays.sweep();
+    expect(bill(c).paid, isTrue);
+    expect(receipts(c), hasLength(2));
+  });
+
+  test('оплатили по номеру, потом нажали «Оплатить» на счёте: квитанция одна, и счёт отмечен', () async {
+    server.months['31-00562'] = ['август 2026'];
+    final c = await open(env);
+    final pays = c.read(pendingPaysProvider.notifier);
+    final typed = (await pays.start(to: water, record: record(205))).valueOrNull!;
+    server.turn(typed.key.value, 'paid');
+    await pays.sweep();
+    expect((bill(c).paid, receipts(c).single.billId), (false, ''));
+
+    for (var i = 0; i < 2; i++) {
+      final again =
+          await pays.start(to: water.withPeriod('август 2026'), record: record(205), billId: 'water-1');
+      expect(again.valueOrNull!.order!.status, OrderStatus.paid);
+    }
+    expect((bill(c).paid, receipts(c).single.billId), (true, 'water-1'));
   });
 
   test('ответ не дошёл: повтор идёт с тем же ключом', () async {
@@ -289,6 +337,123 @@ void main() {
     expect(receipts(c), isEmpty);
     expect(c.read(pendingPaysProvider), isEmpty);
     expect((await pay(c)).valueOrNull!.key, isNot(first.key));
+  });
+
+  group('служба вернула деньги за оплаченное', () {
+    Future<ProviderContainer> paid() async {
+      final c = await open(env);
+      await pay(c);
+      server.turn('payments.pay-1', 'paid');
+      await c.read(pendingPaysProvider.notifier).sweep();
+      expect((bill(c).paid, receipts(c).single.refunded), (true, false));
+      return c;
+    }
+
+    test('счёт снова не оплачен, строка истории говорит о возврате, платить можно', () async {
+      await paid();
+      server.turn('payments.pay-1', 'refunded');
+      final c = await open(env = env.restart());
+      await c.read(pendingPaysProvider.notifier).sweep();
+      expect((bill(c).paid, receipts(c).single.refunded), (false, true));
+
+      // Отметка пережила перезапуск, новая оплата её не трогает.
+      final next = await open(env = env.restart());
+      expect((bill(next).paid, receipts(next).single.refunded), (false, true));
+      next.read(idGenProvider).key('payments.pay'); // после перезапуска счётчик ключей в тестах идёт с начала
+      await pay(next);
+      server.turn('payments.pay-2', 'paid');
+      env.clock.value = env.now.add(const Duration(minutes: 2));
+      await next.read(pendingPaysProvider.notifier).sweep();
+      expect(bill(next).paid, isTrue);
+      expect(receipts(next).map((p) => p.refunded), unorderedEquals([true, false]));
+      env.clock.value = env.now.add(const Duration(minutes: 2));
+      await next.read(pendingPaysProvider.notifier).sweep();
+      expect(bill(next).paid, isTrue);
+    });
+
+    test('служба сняла отметку о возврате: всё обратно', () async {
+      final c = await paid();
+      for (final (status, back) in [('refunded', true), ('paid', false)]) {
+        server.turn('payments.pay-1', status);
+        env.clock.value = env.now.add(const Duration(minutes: 2));
+        await c.read(pendingPaysProvider.notifier).sweep();
+        expect((bill(c).paid, receipts(c).single.refunded), (!back, back), reason: status);
+      }
+    });
+
+    test('обходы подряд — один вопрос, без связи — в следующий раз, о старом — раз в сутки', () async {
+      final c = await paid();
+      final pays = c.read(pendingPaysProvider.notifier);
+      final before = server.asked('payments.pay-1');
+      await pays.sweep();
+      expect(server.asked('payments.pay-1'), before);
+
+      server.turn('payments.pay-1', 'refunded');
+      server.offline = true;
+      env.clock.value = env.now.add(const Duration(minutes: 2));
+      await pays.sweep();
+      expect(bill(c).paid, isTrue);
+      server.offline = false;
+      await pays.sweep(soon: true);
+      expect(bill(c).paid, isTrue);
+      await pays.sweep();
+      expect(bill(c).paid, isFalse);
+
+      env.clock.value = env.now.add(const Duration(days: 31));
+      await pays.sweep();
+      final asked = server.asked('payments.pay-1');
+      env.clock.value = env.now.add(const Duration(hours: 1));
+      await pays.sweep();
+      expect(server.asked('payments.pay-1'), asked);
+      server.turn('payments.pay-1', 'paid');
+      env.clock.value = env.now.add(const Duration(days: 1));
+      await pays.sweep();
+      expect(bill(c).paid, isTrue);
+    });
+
+    test('возврат увидели, пока читались начисления, а они не прочитались: счёт не оплачен', () async {
+      await paid();
+      server.turn('payments.pay-1', 'refunded');
+      env = env.restart()..advance(const Duration(hours: 1));
+      final slow = _SlowBills(env.api);
+      final c = await open(env, bills: DefaultBillsRepository(api: slow, store: env.store, clock: () => env.now));
+      expect(bill(c).paid, isTrue);
+      await c.read(pendingPaysProvider.notifier).sweep();
+      slow.gate.complete();
+      await settleProviders();
+      expect((bill(c).paid, receipts(c).single.refunded), (false, true));
+      expect(c.read(billsProvider).value!.fromCache, isTrue);
+    });
+
+    test('счёт отключили: в истории возврат всё равно виден', () async {
+      final c = await paid();
+      server.turn('payments.pay-1', 'refunded');
+      final account = bill(c).accountId;
+      await c.read(billsRepoProvider).dropByAccount(account);
+      c.invalidate(billsProvider);
+      env.clock.value = env.now.add(const Duration(minutes: 2));
+      await c.read(pendingPaysProvider.notifier).sweep();
+      expect(receipts(c).single.refunded, isTrue);
+    });
+  });
+
+  test('за счёт уже заплатили с другого телефона: счёт отмечен, квитанция та же', () async {
+    server.elsewhere('31-00562', 'paid');
+    final c = await open(env);
+    final result = await pay(c);
+    expect(result.valueOrNull!.order!.status, OrderStatus.paid);
+    expect(bill(c).paid, isTrue);
+    expect(receipts(c).single.receiptNo, server.orders['other-phone']!['receiptNo']);
+    expect(c.read(pendingPaysProvider), isEmpty);
+  });
+
+  test('служба пересчитала счёт: записи о платеже не осталось, верная сумма проходит', () async {
+    server.due['31-00562'] = 230;
+    final c = await open(env);
+    final refused = await pay(c);
+    expect((refused.failureOrNull!.field, refused.failureOrNull!.value), ('amount', 230));
+    expect(c.read(pendingPaysProvider), isEmpty);
+    expect((await pay(c, amount: 230)).valueOrNull!.order!.amount, 230);
   });
 
   test('дата в телефоне убежала на два дня: платёж не забыт', () async {

@@ -235,7 +235,8 @@ class Bill {
 }
 
 /// [pending] — платёж создан, деньги ещё не пришли: ждём банк.
-enum PayStatus { success, declined, offline, pending }
+/// [refunded] — строка истории: служба вернула деньги, долг снова не оплачен.
+enum PayStatus { success, declined, offline, pending, refunded }
 
 @immutable
 class PayResult {
@@ -274,6 +275,9 @@ class PayRecipient {
 
   /// За что: «Холодная вода», «сентябрь 2026». Служба видит это у себя.
   final String title, period;
+
+  PayRecipient withPeriod(String period) =>
+      PayRecipient(providerId: providerId, account: account, title: title, period: period);
 
   Map<String, dynamic> toJson() => {'providerId': providerId, 'account': account, 'title': title, 'period': period};
 
@@ -314,6 +318,7 @@ class PayOrder {
     required this.title,
     required this.amount,
     required this.receiptNo,
+    this.period = '',
     this.test = false,
     this.checkoutUrl = '',
     this.qrData,
@@ -325,6 +330,9 @@ class PayOrder {
 
   /// [title] здесь — название службы, а не услуги.
   final String id, providerId, account, title, receiptNo, checkoutUrl;
+
+  /// За какой месяц сервер принял оплату. Пусто — месяца у начисления нет.
+  final String period;
   final OrderStatus status;
   final double amount;
 
@@ -346,6 +354,7 @@ class PayOrder {
         'title': title,
         'amount': amount,
         'receiptNo': receiptNo,
+        'period': period,
         'test': test,
         'checkoutUrl': checkoutUrl,
         'qrData': qrData,
@@ -365,6 +374,7 @@ class PayOrder {
         title: j['title'] as String? ?? '',
         amount: (j['amount'] as num?)?.toDouble() ?? 0,
         receiptNo: j['receiptNo'] as String? ?? '',
+        period: j['period'] as String? ?? '',
         test: j['test'] as bool? ?? false,
         checkoutUrl: j['checkoutUrl'] as String? ?? '',
         qrData: j['qrData'] as String?,
@@ -422,13 +432,15 @@ class PendingPay {
   bool get hasMoney => const [OrderStatus.paid, OrderStatus.check].contains(order?.status);
 
   /// Тот же долг. Начисления сравниваем по id. Разовая оплата начисления не
-  /// знает, поэтому там — та же служба, тот же лицевой счёт и та же сумма.
+  /// знает, поэтому там — та же служба, тот же лицевой счёт, та же сумма
+  /// и не другой месяц: за два месяца могли начислить поровну.
   bool sameDebt(PayRecipient other, {required double amount, String billId = ''}) =>
       this.billId.isNotEmpty && billId.isNotEmpty
           ? this.billId == billId
           : to.providerId == other.providerId &&
               AccountMask.keyOf(to.account) == AccountMask.keyOf(other.account) &&
-              (record.amount - amount).abs() < 0.01;
+              (record.amount - amount).abs() < 0.01 &&
+              (to.period.isEmpty || other.period.isEmpty || to.period == other.period);
 
   /// Когда выйдет срок оплаты по часам телефона. С часами сервера их не
   /// сравниваем: у телефона дата бывает чужой, поэтому берём длительность.
@@ -442,9 +454,10 @@ class PendingPay {
   /// занимает дни.
   DateTime get askUntil => dueAt.add(Duration(days: order?.status == OrderStatus.check ? 7 : 1));
 
-  PendingPay copyWith({PayOrder? order, String? billId, Payment? record, DateTime? startedAt}) => PendingPay(
+  PendingPay copyWith({PayRecipient? to, PayOrder? order, String? billId, Payment? record, DateTime? startedAt}) =>
+      PendingPay(
         key: key,
-        to: to,
+        to: to ?? this.to,
         record: record ?? this.record,
         startedAt: startedAt ?? this.startedAt,
         billId: billId ?? this.billId,
@@ -692,6 +705,7 @@ class Payment {
     this.period = '',
     this.status = PayStatus.success,
     this.test = false,
+    this.billId = '',
   });
 
   /// [methodId] платежа, который прошёл через приложение банка, а не
@@ -699,6 +713,9 @@ class Payment {
   static const viaBank = 'bank';
 
   final String id, title, cat, methodId, receiptNo, objectId, account, period;
+
+  /// Начисление, которое закрыл платёж. Пусто — разовая оплата.
+  final String billId;
   final double amount;
 
   /// За какой месяц платёж, если источник его указал.
@@ -708,6 +725,24 @@ class Payment {
 
   /// Тестовый платёж: квитанция обязана отличаться от настоящей.
   final bool test;
+
+  bool get refunded => status == PayStatus.refunded;
+
+  Payment copyWith({double? amount, PayStatus? status, String? billId}) => Payment(
+        id: id,
+        title: title,
+        cat: cat,
+        amount: amount ?? this.amount,
+        date: date,
+        methodId: methodId,
+        receiptNo: receiptNo,
+        objectId: objectId,
+        account: account,
+        period: period,
+        status: status ?? this.status,
+        test: test,
+        billId: billId ?? this.billId,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -722,6 +757,7 @@ class Payment {
         'period': period,
         'status': status.name,
         'test': test,
+        'billId': billId,
       };
 
   static Payment fromJson(Map<String, dynamic> j) => Payment(
@@ -740,6 +776,7 @@ class Payment {
           orElse: () => PayStatus.success,
         ),
         test: j['test'] as bool? ?? false,
+        billId: j['billId'] as String? ?? '',
       );
 }
 

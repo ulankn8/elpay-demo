@@ -6,6 +6,7 @@ import '../../core/l10n/s.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../../state/providers.dart';
 import '../bills/bill_row.dart';
 import '../payments/method_picker.dart';
 
@@ -17,6 +18,8 @@ class ReceiptPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
+    // Строка могла измениться, пока квитанция открыта: служба вернула деньги.
+    final payment = ref.watch(historyProvider).where((p) => p.id == this.payment.id).firstOrNull ?? this.payment;
     final viaBank = payment.methodId == Payment.viaBank;
 
     return Scaffold(
@@ -35,7 +38,8 @@ class ReceiptPage extends ConsumerWidget {
                     height: 54,
                     decoration: const BoxDecoration(
                         color: Brand.light2, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, color: Brand.p700, size: 28),
+                    child: Icon(payment.refunded ? Icons.undo_rounded : Icons.check_rounded,
+                        color: Brand.p700, size: 28),
                   ),
                   const SizedBox(height: 12),
                   Text(s.tr(payment.title), style: context.t.titleLarge),
@@ -43,6 +47,13 @@ class ReceiptPage extends ConsumerWidget {
                   Text(s.longDateText(payment.date), style: context.t.bodySmall),
                   const SizedBox(height: 14),
                   Amount(som(payment.amount), size: 30),
+                  if (payment.refunded) ...[
+                    const SizedBox(height: 10),
+                    AppChip(s.payRefundedChip, tone: ChipTone.bad, icon: Icons.undo_rounded),
+                    const SizedBox(height: 8),
+                    Text(s.payRefundedLead,
+                        textAlign: TextAlign.center, style: context.t.bodySmall?.copyWith(height: 1.4)),
+                  ],
                   if (payment.test) ...[
                     const SizedBox(height: 10),
                     AppChip(s.payTestChip, tone: ChipTone.warn),

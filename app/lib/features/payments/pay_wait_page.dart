@@ -7,13 +7,13 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/failure.dart';
 import '../../core/format.dart';
-import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
 import '../../core/result.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
+import 'pay_flow.dart';
 
 /// Ждём деньги: кнопки банков, QR для другого телефона и срок.
 ///
@@ -43,6 +43,9 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
   /// Номер вопроса: ответ на прошлый (долгий) не должен перебить свежий.
   int _turn = 0;
   bool _offline = false, _busy = false;
+
+  /// Служба пересчитала начисление: новая попытка будет на эту сумму.
+  double? _sum;
 
   /// Сервер такого платежа не знает — для человека это «не получилось».
   bool _lost = false;
@@ -80,6 +83,17 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
         .timeout(_patience, onTimeout: () => const Fail(AppFailure.network()));
     if (!mounted || turn != _turn) return;
 
+    // Деньги пришли с другого телефона, и сервер отдал тот платёж вместо
+    // нашего: экран успеха выглядел бы как вторая оплата.
+    final fresh = result.valueOrNull;
+    if (fresh?.status == OrderStatus.paid && fresh!.receiptNo != _order.receiptNo) {
+      setState(() {
+        _order = fresh;
+        _settled = true;
+      });
+      return;
+    }
+
     // Поверх могли открыть другой экран (уведомление): его не подменяем,
     // успех покажем, когда человек вернётся сюда.
     if (result.valueOrNull?.status == OrderStatus.paid && (ModalRoute.of(context)?.isCurrent ?? true)) {
@@ -112,7 +126,7 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
     final others = pays.where(
         (p) => p.key != _pay.key && p.sameDebt(_pay.to, amount: _pay.record.amount, billId: _pay.billId));
     _others.addAll(others.map((p) => p.key.value));
-    if (ref.watch(historyProvider).any((p) => _others.contains(p.id))) return true;
+    if (ref.watch(historyProvider).any((p) => _others.contains(p.id) && !p.refunded)) return true;
     if (own == null) return null;
     if (bill?.paid ?? false) return true;
     return others.any((p) => p.hasMoney) ? false : null;
@@ -128,6 +142,10 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
   /// Новая попытка — новый платёж с новым ключом: старый уже не оплатить.
   Future<void> _again() async {
     final s = S.of(context);
+    if (_sum case final sum?) {
+      final agreed = await confirmBigPayment(context, ref, sum);
+      if (!mounted || !agreed) return;
+    }
     _timer?.cancel();
     _turn++;
     setState(() => _busy = true);
@@ -142,15 +160,26 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
           _pay = value;
           _order = value.order!;
           _lost = _offline = false;
+          _sum = null;
+          // За это уже заплатили раньше или с другого телефона: экран успеха
+          // выглядел бы как вторая оплата.
+          _settled = _order.status == OrderStatus.paid;
         });
-        _ask();
+        if (!_settled) _ask();
       case Fail(:final failure):
+        if (failure case AppFailure(field: 'amount', :final value?)) {
+          setState(() {
+            _sum = value.toDouble();
+            _pay = _pay.copyWith(record: _pay.record.copyWith(amount: _sum));
+          });
+          _askLater();
+          return; // сказано над кнопкой: всплывающая строка закрыла бы её
+        }
         showAppSnack(
           context,
           switch (failure) {
-            AppFailure(code: '429') => s.payTooOften,
             AppFailure(kind: FailureKind.notFound) => s.payNotReady,
-            _ => failureTitle(s, failure),
+            _ => payFailureText(s, failure),
           },
         );
         _askLater();
@@ -171,6 +200,11 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
     final now = _paidElsewhere();
     _settled = _settled || now == true;
     final elsewhere = _settled ? true : now;
+    // Новую сумму называем, только пока предлагаем заплатить ещё раз. Пришли
+    // деньги по старому коду — говорим, сколько пришло.
+    final again =
+        elsewhere == null && const [OrderStatus.expired, OrderStatus.failed, OrderStatus.refunded].contains(status);
+    final amount = again ? _sum ?? order.amount : order.amount;
     return Scaffold(
       appBar: AppBar(title: Text(s.checkoutOne)),
       body: SafeArea(
@@ -178,7 +212,7 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 28),
           children: [
-            Center(child: FittedBox(fit: BoxFit.scaleDown, child: Amount(som(order.amount), size: 34))),
+            Center(child: FittedBox(fit: BoxFit.scaleDown, child: Amount(som(amount), size: 34))),
             const SizedBox(height: 16),
             KeyValueBox([
               (s.payService, s.tr(order.title)),
@@ -277,7 +311,7 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
   }
 
   List<Widget> _retry(S s, IconData icon, String title, String lead) => [
-        _Outcome(icon: icon, title: title, lead: lead),
+        _Outcome(icon: icon, title: title, lead: _sum == null ? lead : s.payOtherAmount(som(_sum!))),
         const SizedBox(height: 20),
         FilledButton(
           onPressed: _busy ? null : _again,

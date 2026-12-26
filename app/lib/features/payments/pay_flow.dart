@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/analytics.dart';
 import '../../core/failure.dart';
+import '../../core/format.dart';
 import '../../core/ids.dart';
 import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
@@ -29,6 +30,16 @@ const bigPaymentFrom = 20000.0;
 /// не читал — обещанная в интерфейсе проверка фактически отсутствовала.
 Future<bool> confirmBigPayment(BuildContext context, WidgetRef ref, double amount) async =>
     amount < bigPaymentFrom || !ref.read(securityProvider).confirmBig || await confirmIdentity(context, ref, amount);
+
+/// Почему сервер не начал платёж. Служба без приёма оплаты сюда не входит:
+/// о ней говорит сам экран.
+String payFailureText(S s, AppFailure failure) => switch (failure) {
+      AppFailure(code: '429') => s.payTooOften,
+      AppFailure(field: 'amount', :final value?) => s.payOtherAmount(som(value.toDouble())),
+      AppFailure(field: 'account') => s.payNoBill,
+      AppFailure(field: 'started') => s.payOldAmount,
+      _ => failureTitle(s, failure),
+    };
 
 /// Проводит платёж и возвращает номер квитанции (null — не прошло).
 /// Один путь для всех оплат: счёт из ленты, платёж по реквизитам, QR, билет.

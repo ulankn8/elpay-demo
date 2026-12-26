@@ -95,6 +95,22 @@ void main() {
     expect(server.orders, isEmpty);
   });
 
+  test('другая сумма и счёт без начислений — не «служба не принимает оплату»', () async {
+    server.due['31-00562'] = 230.5;
+    final other = (await server.repo.payTo(water, amount: 205, key: key)).failureOrNull!;
+    expect((other.kind, other.field, other.value), (FailureKind.validation, 'amount', 230.5));
+
+    server.due['31-00562'] = 0;
+    final none = (await server.repo.payTo(water, amount: 205, key: key)).failureOrNull!;
+    expect((none.kind, none.field, none.value), (FailureKind.validation, 'account', null));
+
+    server.due.clear();
+    server.oldAmount.add('31-00562');
+    final busy = (await server.repo.payTo(water, amount: 205, key: key)).failureOrNull!;
+    expect((busy.kind, busy.field), (FailureKind.validation, 'started'));
+    expect(server.orders, isEmpty);
+  });
+
   test('каждое состояние платежа', () async {
     await server.repo.payTo(water, amount: 205, key: key);
     const expected = {

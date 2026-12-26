@@ -128,7 +128,8 @@ class _NewPaymentPageState extends ConsumerState<NewPaymentPage> {
     // '31-01187') — в квитанцию и историю уходит он, а не то, как напечатали.
     final acc = _mask.normalize(_account.text);
     _account.text = acc;
-    final period = '${monthName(now.month)} ${now.year}';
+    // За какой месяц долг, знает служба: сервер возьмёт самый старый.
+    final period = ref.read(bankPayProvider) ? '' : '${monthName(now.month)} ${now.year}';
     openPaySheet(
       context,
       ref,

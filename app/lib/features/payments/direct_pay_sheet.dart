@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/failure.dart';
 import '../../core/format.dart';
-import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
 import '../../core/result.dart';
 import '../../core/tokens.dart';
@@ -40,9 +39,23 @@ class _DirectPaySheetState extends ConsumerState<DirectPaySheet> {
   /// Службы, которые ответили «оплату не принимаю» уже на сам платёж.
   final _refused = <String>{};
 
-  String? _error;
+  /// Служба пересчитала начисление: сервер назвал верную сумму.
+  final _sums = <int, double>{};
+
+  /// Начали платить, а сервер ответил, что деньги уже пришли: раньше
+  /// или с другого телефона.
+  final _already = <int>{};
+
+  /// У какого счёта и почему платёж не начался.
+  (int, String)? _error;
+
+  Payment _record(int i) {
+    final record = widget.records[i];
+    return _sums[i] == null ? record : record.copyWith(amount: _sums[i]);
+  }
 
   bool _paid(int i) {
+    if (_already.contains(i)) return true;
     if (widget.bills.isEmpty) return false;
     final bill = widget.bills[i];
     return (ref.watch(billsProvider).value?.billById(bill.id) ?? bill).paid;
@@ -72,7 +85,7 @@ class _DirectPaySheetState extends ConsumerState<DirectPaySheet> {
   Future<void> _pay(int i, PayRecipient to, {required bool more}) async {
     final s = S.of(context);
     final pays = ref.read(pendingPaysProvider.notifier);
-    final record = widget.records[i];
+    final record = _record(i);
     // Начатый платёж только открываем: сумму для него уже подтверждали.
     if (pays.openFor(to, amount: record.amount, billId: _billId(i)) == null) {
       final agreed = await confirmBigPayment(context, ref, record.amount);
@@ -88,6 +101,9 @@ class _DirectPaySheetState extends ConsumerState<DirectPaySheet> {
     setState(() => _busy = null);
 
     switch (result) {
+      // Экран успеха выглядел бы как вторая оплата.
+      case Ok(value: PendingPay(order: PayOrder(status: OrderStatus.paid))):
+        setState(() => _already.add(i));
       case Ok(:final value):
         final router = GoRouter.of(context);
         // Один счёт — шторка своё отработала. Несколько — остаётся под
@@ -99,7 +115,8 @@ class _DirectPaySheetState extends ConsumerState<DirectPaySheet> {
           if (failure.kind == FailureKind.notFound) {
             _refused.add(to.providerId);
           } else {
-            _error = failure.code == '429' ? s.payTooOften : failureTitle(s, failure);
+            if (failure case AppFailure(field: 'amount', :final value?)) _sums[i] = value.toDouble();
+            _error = (i, payFailureText(s, failure));
           }
         });
     }
@@ -132,17 +149,13 @@ class _DirectPaySheetState extends ConsumerState<DirectPaySheet> {
             ),
           ),
         ),
-        if (_error case final error?) ...[
-          const SizedBox(height: 12),
-          Tip(error, icon: Icons.error_outline_rounded, tone: ChipTone.bad),
-        ],
       ],
     );
   }
 
   Widget _item(int i, Set<String>? ready, {required bool loading, required List<bool> paid}) {
     final to = _recipient(i);
-    final record = widget.records[i];
+    final record = _record(i);
     final open = to == null
         ? null
         : ref.read(pendingPaysProvider.notifier).openFor(to, amount: record.amount, billId: _billId(i));
@@ -154,7 +167,10 @@ class _DirectPaySheetState extends ConsumerState<DirectPaySheet> {
       service: to == null ? '' : ref.watch(catalogNowProvider).providerById(to.providerId)?.title ?? '',
       open: open?.order,
       paid: paid[i],
+      already: _already.contains(i),
+      refunded: ref.watch(historyProvider).any((p) => p.refunded && p.billId.isNotEmpty && p.billId == _billId(i)),
       accepts: accepts || loading,
+      error: _error?.$1 == i ? _error?.$2 : null,
       busy: _busy == i,
       onPay: to == null || loading || !accepts || _busy != null
           ? null
@@ -170,7 +186,10 @@ class _PayItem extends StatelessWidget {
     required this.service,
     required this.open,
     required this.paid,
+    required this.already,
+    required this.refunded,
     required this.accepts,
+    required this.error,
     required this.busy,
     required this.onPay,
   });
@@ -181,6 +200,15 @@ class _PayItem extends StatelessWidget {
   /// Начатый и не законченный платёж за то же самое.
   final PayOrder? open;
   final bool paid, accepts, busy;
+
+  /// Деньги пришли раньше этого нажатия.
+  final bool already;
+
+  /// За этот счёт уже платили, и служба вернула деньги.
+  final bool refunded;
+
+  /// Почему платёж только что не начался.
+  final String? error;
   final VoidCallback? onPay;
 
   @override
@@ -188,11 +216,12 @@ class _PayItem extends StatelessWidget {
     final s = S.of(context);
     final c = context.c;
     final note = paid
-        ? null
+        ? (already ? s.payAlreadyLead : null)
         : !accepts
             ? s.payNotReady
-            : switch (open?.status) {
-                null => null,
+            : error ??
+              switch (open?.status) {
+                null => refunded ? s.payRefunded : null,
                 OrderStatus.check => s.payChecking,
                 _ => s.payStarted,
               };
@@ -216,15 +245,19 @@ class _PayItem extends StatelessWidget {
                   ],
                 ),
               ),
-              if (paid) ...[
-                const SizedBox(width: 8),
-                AppChip(s.paidTitle, tone: ChipTone.ok, icon: Icons.check_rounded),
-              ],
             ],
           ),
+          if (paid) ...[
+            const SizedBox(height: 10),
+            // Своей строкой: рядом с названием на узком экране не помещается.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppChip(already ? s.payAlready : s.paidTitle, tone: ChipTone.ok, icon: Icons.check_rounded),
+            ),
+          ],
           if (note != null) ...[
             const SizedBox(height: 10),
-            Text(note, style: context.t.bodySmall?.copyWith(color: accepts ? null : c.chipBadFg)),
+            Text(note, style: context.t.bodySmall?.copyWith(color: paid || (accepts && error == null) ? null : c.chipBadFg)),
           ],
           if (!paid) ...[
             const SizedBox(height: 12),

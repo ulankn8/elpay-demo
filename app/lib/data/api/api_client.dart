@@ -141,8 +141,15 @@ class ApiClient {
       throw AppFailure(FailureKind.server, message: 'ответ не JSON', cause: e);
     }
     if (code >= 400) {
-      final message = decoded is Map ? '${decoded['message'] ?? 'ошибка запроса'}' : 'ошибка запроса';
-      throw AppFailure(FailureKind.validation, message: message, code: '$code');
+      final body = decoded is Map ? decoded : const {};
+      final (field, value) = (body['field'], body['value']);
+      throw AppFailure(
+        FailureKind.validation,
+        message: '${body['message'] ?? 'ошибка запроса'}',
+        code: '$code',
+        field: field is String && field.isNotEmpty ? field : null,
+        value: value is num ? value : null,
+      );
     }
     return decoded;
   }

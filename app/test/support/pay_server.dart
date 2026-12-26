@@ -23,6 +23,17 @@ class PayServer {
   /// Платежи по ключу попытки — как их держит сервер.
   final orders = <String, Map<String, dynamic>>{};
 
+  /// Сколько служба начислила по лицевому счёту; 0 — начислений нет.
+  /// Счёта здесь нет — сумму не проверяем.
+  final due = <String, double>{};
+
+  /// За какие месяцы начислено по счёту, старые сначала. Месяц — один платёж
+  /// на всех. Счёта здесь нет — месяцев сервер не знает.
+  final months = <String, List<String>>{};
+
+  /// По этому счёту служба поменяла сумму, а кто-то ещё платит по старой.
+  final oldAmount = <String>{};
+
   final requests = <http.Request>[];
 
   /// Связи нет: запрос до сервера не доходит.
@@ -69,10 +80,19 @@ class PayServer {
 
   int asked(String key) => requests.where((r) => r.method == 'GET' && r.url.path.endsWith('/payments/$key')).length;
 
+  /// По тому же счёту уже платят или заплатили с другого телефона: сервер
+  /// отдаст этот платёж вместо нового.
+  void elsewhere(String account, String status) {
+    orders['other-phone'] = _order('other-phone', {'providerId': 'p-water', 'account': account, 'amount': '205.00'});
+    turn('other-phone', status);
+  }
+
   /// Банк ответил: платёж перешёл в другое состояние.
   void turn(String key, String status) {
-    orders[key]!['status'] = status;
-    if (status == 'paid') orders[key]!['paidAt'] = _utc(clock());
+    for (final o in orders.values.where((o) => o['receiptNo'] == orders[key]!['receiptNo'])) {
+      o['status'] = status;
+      if (status == 'paid') o['paidAt'] = _utc(clock());
+    }
   }
 
   Future<http.Response> _answer(http.Request request) async {
@@ -111,26 +131,47 @@ class PayServer {
     if (!ready.contains(body['providerId'])) {
       return _json({'field': 'providerId', 'message': 'приём оплаты ещё не подключён'}, 409);
     }
+    if (orders['other-phone'] case final shared? when shared['account'] == body['account']) {
+      return _json(orders[key] = {...shared, 'id': key});
+    }
+    final sum = due[body['account']];
+    if (sum == 0) return _json({'field': 'account', 'message': 'начислений по этому счёту нет'}, 409);
+    if (sum != null && sum != double.parse(body['amount'] as String)) {
+      return _json({'field': 'amount', 'message': 'К оплате $sum сом', 'value': sum}, 409);
+    }
+    if (oldAmount.contains(body['account'])) return _json({'field': 'started', 'message': 'уже оплачивают'}, 409);
+    if (months[body['account']] case final all? when !orders.containsKey(key)) {
+      Iterable<Map<String, dynamic>> of(String month, List<String> statuses) => orders.values.where((o) =>
+          o['account'] == body['account'] && o['period'] == month && statuses.contains(o['status']));
+      if (body['period'] == '') {
+        body['period'] = all.firstWhere((m) => of(m, const ['paid', 'check']).isEmpty, orElse: () => all.last);
+      }
+      if (of(body['period'] as String, const ['paid', 'check', 'waiting']).firstOrNull case final shared?) {
+        return _json(orders[key] = {...shared, 'id': key});
+      }
+    }
+    return _json(orders.putIfAbsent(key, () => _order(key, body)));
+  }
+
+  Map<String, dynamic> _order(String key, Map<String, dynamic> body) {
     final now = clock();
-    return _json(orders.putIfAbsent(
-      key,
-      () => {
-        'id': key,
-        'status': status,
-        'providerId': body['providerId'],
-        'account': body['account'],
-        'title': 'Ошводоканал',
-        'amount': double.parse(body['amount'] as String),
-        'receiptNo': '260310-00000${orders.length + 1}',
-        'test': test,
-        'checkoutUrl': 'https://pay.example/$key',
-        'qrData': null,
-        'banks': banks,
-        'createdAt': _utc(now),
-        'expiresAt': _utc(now.add(const Duration(minutes: 30))),
-        'paidAt': null,
-      },
-    ));
+    return {
+      'id': key,
+      'status': status,
+      'providerId': body['providerId'],
+      'account': body['account'],
+      'title': 'Ошводоканал',
+      'amount': double.parse(body['amount'] as String),
+      'receiptNo': '260310-00000${orders.length + 1}',
+      'period': body['period'] ?? '',
+      'test': test,
+      'checkoutUrl': 'https://pay.example/$key',
+      'qrData': null,
+      'banks': banks,
+      'createdAt': _utc(now),
+      'expiresAt': _utc(now.add(const Duration(minutes: 30))),
+      'paidAt': null,
+    };
   }
 
   static String _utc(DateTime t) => '${t.toUtc().toIso8601String().split('.').first}Z';

@@ -130,6 +130,8 @@ class HistoryNotifier extends Notifier<List<Payment>> with SyncedList<Payment> {
   }
 
   void add(Iterable<Payment> items) => put([...items, ...state]..sort((a, b) => b.date.compareTo(a.date)));
+
+  void replace(Payment item) => put([for (final p in state) p.id == item.id ? item : p]);
 }
 
 final historyProvider = NotifierProvider<HistoryNotifier, List<Payment>>(HistoryNotifier.new);

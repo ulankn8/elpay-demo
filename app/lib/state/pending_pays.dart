@@ -31,6 +31,12 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
   /// Пока шёл обход, попросили полный: пройдём ещё раз.
   bool _again = false;
 
+  /// Когда последний раз узнали, не вернула ли служба деньги.
+  DateTime? _askedPaid;
+
+  /// То же о платежах старше месяца.
+  DateTime? _askedOld;
+
   /// Платежи, которые прямо сейчас создаются. Спрашивать о них рано: сервер
   /// ответил бы «не знаю такого», и запись пропала бы вместе с платежом.
   /// Список, а не множество: один ключ могут отправлять два нажатия сразу.
@@ -42,6 +48,7 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
 
   @override
   List<PendingPay> build() {
+    _askedPaid = _askedOld = null;
     // Заглушка отвечает сразу: незаконченных платежей в демо не бывает.
     if (!ref.watch(bankPayProvider)) return const [];
     final out = <PendingPay>[];
@@ -101,18 +108,20 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
     if (billId.isNotEmpty) {
       // Тот же долг начали платить по реквизитам, а теперь — со счёта. Ясно,
       // какое начисление закрыть, и не только открытой попыткой: деньги могут
-      // прийти и по прошлой.
+      // прийти и по прошлой. Без ответа сервера месяц той попытки неизвестен.
       for (final p in state.toList()) {
-        if (p.billId.isEmpty && p.sameDebt(to, amount: record.amount, billId: billId)) {
+        if (p.billId.isEmpty && p.order != null && p.sameDebt(to, amount: record.amount, billId: billId)) {
           await _put(p.copyWith(billId: billId, record: record));
         }
       }
     }
     var known = openFor(to, amount: record.amount, billId: billId);
     if (known?.order != null) return Ok(known!);
-    if (known != null && (known.record.amount - record.amount).abs() >= 0.01) {
-      // Ответа сервера не было, а сумма счёта с тех пор изменилась. QR той
-      // попытки никто не видел, заплатить по ней нельзя — забываем.
+    if (known != null &&
+        ((known.record.amount - record.amount).abs() >= 0.01 || known.billId.isEmpty && billId.isNotEmpty)) {
+      // Ответа сервера не было, а сумма счёта с тех пор изменилась или платят
+      // уже со счёта. QR той попытки никто не видел, заплатить по ней нельзя —
+      // забываем.
       await _remove(known);
       known = null;
     }
@@ -233,6 +242,55 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
       final fresh = state.where((p) => p.key == pay.key).firstOrNull;
       if (result.isOk && fresh != null && _finished(fresh)) await _remove(fresh);
     }
+    if (!soon) await _askRefunds(mine);
+  }
+
+  /// Служба вернула деньги за оплаченное: узнать об этом можно только у сервера.
+  /// О платежах за месяц — при каждом обходе, о старых — раз в сутки. Обходы
+  /// подряд (вернулись в приложение и сразу открыли историю) — один вопрос.
+  Future<void> _askRefunds(Ref mine) async {
+    final now = ref.read(clockProvider)();
+    bool due(DateTime? last, Duration every) => last == null || now.difference(last).abs() >= every;
+    if (!due(_askedPaid, const Duration(seconds: 5))) return;
+    final old = due(_askedOld, const Duration(days: 1));
+    final from = now.subtract(const Duration(days: 30));
+    final rows = ref.read(historyProvider).where((p) => p.methodId == Payment.viaBank && (old || p.date.isAfter(from)));
+    for (final row in rows.toList()) {
+      final result = await ref.read(paymentsRepoProvider).status(IdempotencyKey.raw(row.id));
+      if (!mine.mounted) return;
+      if (result.failureOrNull?.isRetryable ?? false) return; // связи нет: спросим в следующий раз
+      final refunded = result.valueOrNull?.order?.status == OrderStatus.refunded;
+      if (refunded != row.refunded && result.isOk) await _setRefunded(mine, row.id, refunded);
+      if (!mine.mounted) return;
+    }
+    _askedPaid = now;
+    if (old) _askedOld = now;
+  }
+
+  /// Деньги вернули – строка истории говорит об этом, а счёт снова ждёт оплаты.
+  /// Служба может и снять отметку о возврате: тогда всё обратно.
+  Future<void> _setRefunded(Ref mine, String id, bool refunded) async {
+    Payment? row() => ref.read(historyProvider).where((p) => p.id == id).firstOrNull;
+    final billId = row()?.billId ?? '';
+    // Сначала счёт: не вышло – строка прежняя, и в следующий раз спросим снова.
+    if (refunded) {
+      final again = ref.read(historyProvider).any((p) => p.id != id && p.billId == billId && !p.refunded);
+      if (billId.isNotEmpty && !again && !await _reopen(mine, billId)) return;
+    } else if (!await _markPaid(mine, billId, row()?.receiptNo ?? '')) {
+      return;
+    }
+    if (!mine.mounted) return;
+    if (row() case final fresh?) {
+      ref.read(historyProvider.notifier)
+          .replace(fresh.copyWith(status: refunded ? PayStatus.refunded : PayStatus.success));
+    }
+  }
+
+  Future<bool> _reopen(Ref mine, String billId) async {
+    if (!await _billsLoaded(mine)) return false;
+    final bill = ref.read(billsProvider).value?.billById(billId);
+    if (bill == null || !bill.paid) return true;
+    return (await ref.read(billsProvider.notifier).reopen(billId)).isOk;
   }
 
   /// Больше не спрашиваем: служба вернула деньги или закрытый платёж ждали
@@ -255,7 +313,12 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
     // Берём запись, какая она сейчас: пока ждали ответ, её могли привязать к счёту.
     final was = state.where((p) => p.key == key).firstOrNull;
     if (was == null) return null;
-    final pay = was.copyWith(order: order, startedAt: was.order == null ? ref.read(clockProvider)() : null);
+    final pay = was.copyWith(
+      // Номер набрали руками: какой месяц закроет оплата, решил сервер.
+      to: was.to.period.isEmpty ? was.to.withPeriod(order.period) : null,
+      order: order,
+      startedAt: was.order == null ? ref.read(clockProvider)() : null,
+    );
     // Ответ опоздал: о деньгах уже знаем, а он ещё о времени до них.
     if (was.hasMoney && !pay.hasMoney && order.status != OrderStatus.refunded) return was;
     await _put(pay);
@@ -267,7 +330,17 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
   void _receipt(PendingPay pay, PayOrder order) {
     // id строки истории — ключ платежа: если приложение закроют посреди
     // отметки, при следующем запуске вторая квитанция не появится.
-    if (!ref.read(historyProvider).any((p) => p.id == pay.key.value)) {
+    // Тот же платёж бывает и под другим ключом: оплатили по номеру счёта, а
+    // потом нажали «Оплатить» на самом счёте. Его узнаём по квитанции.
+    final known = ref
+        .read(historyProvider)
+        .where((p) => p.id == pay.key.value || (p.methodId == Payment.viaBank && p.receiptNo == order.receiptNo))
+        .firstOrNull;
+    if (known != null && known.billId.isEmpty && pay.billId.isNotEmpty) {
+      // Разовую оплату привязали к счёту уже после квитанции.
+      ref.read(historyProvider.notifier).replace(known.copyWith(billId: pay.billId));
+    }
+    if (known == null) {
       ref.read(historyProvider.notifier).add([
         Payment(
           id: pay.key.value,
@@ -281,6 +354,7 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
           account: pay.record.account,
           period: pay.record.period,
           test: order.test,
+          billId: pay.billId,
         ),
       ]);
       ref.read(analyticsProvider).track(AnalyticsEvent.payDone(order.amount, Payment.viaBank));
@@ -304,19 +378,23 @@ class PendingPaysNotifier extends Notifier<List<PendingPay>> {
   /// false — отметить пока не вышло: запись остаётся до следующего обхода.
   Future<bool> _markPaid(Ref mine, String billId, String receiptNo) async {
     if (billId.isEmpty) return true;
-    try {
-      // При запуске начисления ещё читаются, и отметка поверх незаконченной
-      // загрузки пропала бы вместе с ней.
-      await ref.read(billsProvider.future).timeout(const Duration(seconds: 20));
-    } catch (e) {
-      Log.w(_tag, 'начисления не загрузились, отметим оплату позже: $e');
-      return false;
-    }
-    if (!mine.mounted) return false;
+    if (!await _billsLoaded(mine)) return false;
     final bill = ref.read(billsProvider).value?.billById(billId);
     // Счёт отключили, пока ждали банк, или он уже отмечен.
     if (bill == null || bill.paid) return true;
     return (await ref.read(billsProvider.notifier).markPaid([billId], receiptNo: receiptNo)).isOk;
+  }
+
+  /// При запуске начисления ещё читаются, и отметка поверх незаконченной
+  /// загрузки пропала бы вместе с ней.
+  Future<bool> _billsLoaded(Ref mine) async {
+    try {
+      await ref.read(billsProvider.future).timeout(const Duration(seconds: 20));
+      return mine.mounted;
+    } catch (e) {
+      Log.w(_tag, 'начисления не загрузились, отметим счёт позже: $e');
+      return false;
+    }
   }
 
   Future<void> _put(PendingPay pay) => _save([

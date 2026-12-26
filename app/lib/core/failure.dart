@@ -32,6 +32,7 @@ class AppFailure implements Exception {
     this.code,
     this.cause,
     this.field,
+    this.value,
   });
 
   final FailureKind kind;
@@ -47,6 +48,10 @@ class AppFailure implements Exception {
 
   /// Поле формы, к которому относится ошибка валидации.
   final String? field;
+
+  /// Верное значение поля, если сервер его назвал: сколько на самом деле
+  /// нужно заплатить.
+  final num? value;
 
   const AppFailure.network([String message = 'нет связи'])
       : this(FailureKind.network, message: message);

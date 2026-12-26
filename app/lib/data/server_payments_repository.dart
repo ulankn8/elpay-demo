@@ -50,8 +50,10 @@ class ServerPaymentsRepository extends PaymentsRepository {
           },
         )));
     // 409 — служба не подключила приём оплаты, 404 — сервер о ней не знает.
-    // Для человека это одно и то же: здесь ей не заплатить.
-    if (result case Fail(:final failure) when failure.code == '409') {
+    // Для человека это одно и то же: здесь ей не заплатить. Остальное экран
+    // объясняет сам: другая сумма, счёт без начислений, старая сумма в работе.
+    if (result case Fail(:final failure)
+        when failure.code == '409' && !const ['amount', 'account', 'started'].contains(failure.field)) {
       return const Fail(AppFailure.notFound('служба не принимает оплату'));
     }
     return result;

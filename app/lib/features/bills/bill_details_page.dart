@@ -63,6 +63,10 @@ class BillDetailsPage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (!b.paid && ref.watch(historyProvider).any((p) => p.refunded && p.billId == b.id)) ...[
+                    const SizedBox(height: 12),
+                    Tip(s.payRefundedBill, icon: Icons.undo_rounded, tone: ChipTone.warn),
+                  ],
                   SectionTitle(s.whatForTitle),
                   KeyValueBox([
                     if (object != null && object.address.isNotEmpty)
