@@ -3,8 +3,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'links.dart';
 import 'logger.dart';
 import 'platform.dart';
 
@@ -66,12 +66,5 @@ class DeviceUpdatePlatform implements UpdatePlatform {
   }
 
   @override
-  Future<bool> openUrl(String url) async {
-    try {
-      return await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (e) {
-      Log.w('update', 'не открылась ссылка магазина: $e');
-      return false;
-    }
-  }
+  Future<bool> openUrl(String url) => openExternal(url);
 }

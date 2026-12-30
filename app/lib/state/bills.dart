@@ -99,21 +99,29 @@ class BillsNotifier extends AsyncNotifier<BillsState> {
   Future<BillsState> build() async {
     final cached = _repo.cached();
     // Сохранённое показываем сразу, не дожидаясь сети.
-    if (!cached.isEmpty) state = AsyncData(_fromSnapshot(cached));
+    final shown = cached.isEmpty ? null : _fromSnapshot(cached);
+    if (shown != null) state = AsyncData(shown);
 
     final result = await _repo.loadCached();
+    // Пока шёл запрос, показанное могло измениться: счёт оплатили, или служба
+    // вернула за него деньги. См. [refresh].
+    final latest = shown == null ? null : state.value;
     return result.fold(
-      (data) => _fromSnapshot(
-        data.value,
-        fromCache: data.fromCache,
-        syncedAt: data.updatedAt,
+      (data) => _keepInFlightEdits(
+        _fromSnapshot(
+          data.value,
+          fromCache: data.fromCache,
+          syncedAt: data.updatedAt,
+        ),
+        before: shown,
+        latest: latest,
       ),
       (failure) {
         // 401/403 повтором не лечится: нужен новый вход.
         unawaited(handleAuthFailure(ref, failure));
-        if (cached.isEmpty) throw failure;
+        if (latest == null) throw failure;
         // Данные есть, свежих нет — это офлайн, а не пустой экран.
-        return _fromSnapshot(cached).copyWith(failure: failure);
+        return latest.copyWith(failure: failure);
       },
     );
   }
@@ -207,14 +215,15 @@ class BillsNotifier extends AsyncNotifier<BillsState> {
   /// «Оплачено» и автоплатёж: в ответе источника их нет (писать их
   /// в [ElTolomApi] некуда), поэтому локальное значение сильнее.
   ///
-  /// `paid` ЗАЛИПАЕТ в true: отменить оплату нечем, а вернув начисление
-  /// в «к оплате», мы приглашаем оплатить его второй раз и списать
-  /// кошелёк повторно. Автоплатёж выключать можно, поэтому его берём
+  /// `paid` ЗАЛИПАЕТ в true: вернув начисление в «к оплате», мы приглашаем
+  /// оплатить его второй раз. Снимает отметку только [reopen], когда служба
+  /// вернула деньги. Автоплатёж выключать можно, поэтому его берём
   /// из источника — кроме случая, когда пользователь переключил тумблер,
   /// пока шёл запрос.
   Bill _withLocalFlags(Bill source, Bill? was, Bill? mine) {
     if (mine == null) return source;
-    final paid = source.paid || mine.paid;
+    final reopened = was != null && was.paid && !mine.paid;
+    final paid = !reopened && (source.paid || mine.paid);
     final autopay =
         was != null && was.autopay == mine.autopay ? source.autopay : mine.autopay;
     return paid == source.paid && autopay == source.autopay
@@ -309,6 +318,19 @@ class BillsNotifier extends AsyncNotifier<BillsState> {
         return Fail<void>(failure);
       },
     );
+  }
+
+  /// Служба вернула деньги: начисление снова «к оплате».
+  Future<Result<void>> reopen(String billId) async {
+    final saved = await _repo.reopen(billId);
+    if (saved case Fail(:final failure)) return Fail(failure);
+    final latest = state.value;
+    if (latest != null) {
+      _set(latest.copyWith(
+        bills: [for (final b in latest.bills) b.id == billId ? b.copyWith(paid: false) : b],
+      ));
+    }
+    return const Ok<void>(null);
   }
 
   Future<Result<PayObject>> saveObject(PayObject object) async {

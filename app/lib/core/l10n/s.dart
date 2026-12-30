@@ -32,9 +32,9 @@ abstract class S {
   String get skip;
 
   // Приветствие и вход
-  String get welcomeTitle1;
-  String get welcomeTitle2;
+  String get welcomeTitle;
   String get welcomeLead;
+  String get welcomeCity;
   String get start;
   String get haveAccount;
   String get loginTitle;
@@ -495,6 +495,49 @@ abstract class S {
   String whatsNewTitle(String v);
   String get whatsNewOk;
   String get updateNoStore;
+
+  // Оплата через банк
+  String get payTest;
+  String get payTestChip;
+  String get payTestDone;
+  String get payConfirmed;
+  String get payDirect;
+  String get paySeparate;
+  String get payNotReady;
+  String get payStarted;
+  String get payOpen;
+  String get paysOpenTitle;
+  String get payService;
+  String get payViaBank;
+  String payUntil(String time);
+  String get payPreparing;
+  String get payWaiting;
+  String get payWaitingLead;
+  String get payPickBank;
+  String get payOpenPage;
+  String get payQrLead;
+  String get payLinkFail;
+  String get payNoLink;
+  String get payChecking;
+  String get payCheckingLead;
+  String get payExpired;
+  String get payExpiredLead;
+  String get payFailed;
+  String get payFailedLead;
+  String get payRefunded;
+  String get payRefundedLead;
+  String get payAlready;
+  String get payAlreadyLead;
+  String get payAgain;
+  String get payTooOften;
+  String payOtherAmount(String sum);
+  String get payNoBill;
+  String get payOldAmount;
+  String get payRefundedChip;
+  String get payRefundedBill;
+  String get payTicketsOff;
+  String get autopayNone;
+  String get autopayNoneLead;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
@@ -529,10 +572,10 @@ class SRu implements S {
   @override String get som => 'сом';
   @override String get skip => 'Пропустить';
 
-  @override String get welcomeTitle1 => 'Все платежи семьи —';
-  @override String get welcomeTitle2 => 'одним тапом';
+  @override String get welcomeTitle => 'Все платежи дома\u00A0— в\u00A0одном приложении';
   @override String get welcomeLead =>
-      'Коммунальные счета, детский сад и школа — в одной ленте. Реквизиты вводятся один раз, а об отключениях воды и света ElTolom предупреждает заранее.';
+      'Коммуналка, садик и школа — без квитанций и реквизитов. А об отключениях воды и света узнаёте заранее.';
+  @override String get welcomeCity => 'Работаем в г. Ош · скоро другие города';
   @override String get start => 'Начать';
   @override String get haveAccount => 'У меня уже есть аккаунт';
   @override String get loginTitle => 'Вход в ElTolom';
@@ -1011,6 +1054,49 @@ class SRu implements S {
   @override String whatsNewTitle(String v) => 'Что нового в версии $v';
   @override String get whatsNewOk => 'Понятно';
   @override String get updateNoStore => 'Откройте Google Play или App Store и обновите ElTolom';
+
+  // Оплата через банк
+  @override String get payTest => 'Тестовый платёж, деньги не спишутся';
+  @override String get payTestChip => 'Тестовый платёж';
+  @override String get payTestDone => 'Это был тестовый платёж: деньги не списаны';
+  @override String get payConfirmed => 'Банк подтвердил оплату, деньги идут службе';
+  @override String get payDirect => 'Деньги идут сразу службе через приложение вашего банка';
+  @override String get paySeparate => 'Каждая служба получает деньги на свой счёт, поэтому платежи раздельные';
+  @override String get payNotReady => 'Эта служба пока не принимает оплату в приложении';
+  @override String get payStarted => 'Платёж уже начат, второй не нужен';
+  @override String get payOpen => 'Открыть платёж';
+  @override String get paysOpenTitle => 'Незаконченные платежи';
+  @override String get payService => 'Служба';
+  @override String get payViaBank => 'Через приложение банка';
+  @override String payUntil(String time) => 'Оплатите до $time';
+  @override String get payPreparing => 'Банк готовит оплату, подождите несколько секунд';
+  @override String get payWaiting => 'Ждём подтверждения банка';
+  @override String get payWaitingLead => 'Экран можно закрыть: квитанция появится в истории платежей';
+  @override String get payPickBank => 'Выберите свой банк';
+  @override String get payOpenPage => 'Открыть страницу оплаты';
+  @override String get payQrLead => 'Чтобы оплатить с другого телефона, отсканируйте этот QR';
+  @override String get payLinkFail => 'Не получилось открыть. Попробуйте оплатить по QR';
+  @override String get payNoLink => 'Нет связи, проверим снова';
+  @override String get payChecking => 'Деньги пришли, служба проверит платёж';
+  @override String get payCheckingLead => 'Сумма или время оплаты не совпали с платежом. Второй раз не платите: позвоните в службу и назовите номер квитанции.';
+  @override String get payExpired => 'Срок оплаты вышел';
+  @override String get payExpiredLead => 'Банк пока не подтвердил оплату. Если вы уже заплатили, подождите: подтверждение может прийти позже. Если нет, попробуйте ещё раз.';
+  @override String get payFailed => 'Платёж не получился';
+  @override String get payFailedLead => 'Банк не подтвердил оплату. Если деньги всё-таки списались, сначала спросите свой банк и только потом платите ещё раз.';
+  @override String get payRefunded => 'Служба вернула деньги';
+  @override String get payRefundedLead => 'Этот платёж не засчитан. Если счёт ещё не оплачен, заплатите снова.';
+  @override String get payAlready => 'Уже оплачено';
+  @override String get payAlreadyLead => 'Деньги за это уже пришли, второй раз не платите. Квитанция – в истории платежей.';
+  @override String get payAgain => 'Попробовать ещё раз';
+  @override String get payTooOften => 'Слишком много попыток. Подождите несколько минут';
+  @override String payOtherAmount(String sum) => 'Служба ждёт другую сумму: $sum сом. Проверьте и нажмите ещё раз';
+  @override String get payNoBill => 'По этому номеру служба не нашла начислений. Проверьте номер';
+  @override String get payOldAmount => 'Этот счёт уже оплачивают с другого телефона по старой сумме. Попробуйте через полчаса';
+  @override String get payRefundedChip => 'Деньги вернули';
+  @override String get payRefundedBill => 'Служба вернула деньги за этот счёт, он снова не оплачен';
+  @override String get payTicketsOff => 'Билеты пока нельзя оплатить в приложении';
+  @override String get autopayNone => 'Автоплатежа пока нет';
+  @override String get autopayNoneLead => 'Каждый счёт вы оплачиваете сами в приложении своего банка';
 }
 
 class SKy implements S {
@@ -1034,10 +1120,10 @@ class SKy implements S {
   @override String get som => 'сом';
   @override String get skip => 'Өткөрүп жиберүү';
 
-  @override String get welcomeTitle1 => 'Үй-бүлөнүн бардык төлөмдөрү —';
-  @override String get welcomeTitle2 => 'бир басуу менен';
+  @override String get welcomeTitle => 'Үйдүн бардык төлөмдөрү\u00A0— бир\u00A0тиркемеде';
   @override String get welcomeLead =>
-      'Коммуналдык эсептер, бала бакча жана мектеп — бир лентада. Реквизиттер бир жолу киргизилет, ал эми суу менен жарыктын өчүрүлүшү тууралуу ElTolom алдын ала эскертет.';
+      'Коммуналка, бала бакча жана мектеп — квитанциясыз жана реквизитсиз. Ал эми суу менен жарыктын өчүрүлүшүн алдын ала билесиз.';
+  @override String get welcomeCity => 'Ош шаарында иштейбиз · жакында башка шаарларда';
   @override String get start => 'Баштоо';
   @override String get haveAccount => 'Менде аккаунт бар';
   @override String get loginTitle => 'ElTolom кирүү';
@@ -1516,6 +1602,49 @@ class SKy implements S {
   @override String whatsNewTitle(String v) => '$v версиясында эмне жаңы';
   @override String get whatsNewOk => 'Түшүнүктүү';
   @override String get updateNoStore => 'Google Play же App Store ачып, ElTolomдү жаңыртыңыз';
+
+  // Оплата через банк
+  @override String get payTest => 'Сыноо төлөмү, акча алынбайт';
+  @override String get payTestChip => 'Сыноо төлөмү';
+  @override String get payTestDone => 'Бул сыноо төлөмү болду: акча алынган жок';
+  @override String get payConfirmed => 'Банк төлөмдү ырастады, акча кызматка барат';
+  @override String get payDirect => 'Акча банкыңыздын колдонмосу аркылуу түз кызматтын өзүнө барат';
+  @override String get paySeparate => 'Ар бир кызмат акчаны өз эсебине алат, ошондуктан төлөмдөр өзүнчө жүргүзүлөт';
+  @override String get payNotReady => 'Бул кызмат азырынча колдонмодо төлөм кабыл албайт';
+  @override String get payStarted => 'Төлөм башталган, экинчисинин кереги жок';
+  @override String get payOpen => 'Төлөмдү ачуу';
+  @override String get paysOpenTitle => 'Аягына чыкпаган төлөмдөр';
+  @override String get payService => 'Кызмат';
+  @override String get payViaBank => 'Банктын колдонмосу аркылуу';
+  @override String payUntil(String time) => 'Төлөө мөөнөтү: $time';
+  @override String get payPreparing => 'Банк төлөмдү даярдап жатат, бир нече секунд күтүңүз';
+  @override String get payWaiting => 'Банктын ырастоосун күтүп жатабыз';
+  @override String get payWaitingLead => 'Экранды жапсаңыз болот: квитанция төлөмдөр тарыхында пайда болот';
+  @override String get payPickBank => 'Банкыңызды тандаңыз';
+  @override String get payOpenPage => 'Төлөм барагын ачуу';
+  @override String get payQrLead => 'Башка телефондон төлөө үчүн ушул QRди сканерлеңиз';
+  @override String get payLinkFail => 'Ачылган жок. QR аркылуу төлөп көрүңүз';
+  @override String get payNoLink => 'Байланыш жок, кайра текшеребиз';
+  @override String get payChecking => 'Акча келди, кызмат төлөмдү текшерет';
+  @override String get payCheckingLead => 'Төлөмдүн суммасы же убактысы дал келген жок. Экинчи жолу төлөбөңүз: кызматка чалып, квитанциянын номерин айтыңыз.';
+  @override String get payExpired => 'Төлөө мөөнөтү бүттү';
+  @override String get payExpiredLead => 'Банк төлөмдү азырынча ырастаган жок. Төлөп койгон болсоңуз, күтө туруңуз: ырастоо кийинчерээк келиши мүмкүн. Төлөй элек болсоңуз, кайра аракет кылыңыз.';
+  @override String get payFailed => 'Төлөм ишке ашкан жок';
+  @override String get payFailedLead => 'Банк төлөмдү ырастаган жок. Акча баары бир алынса, адегенде банкыңыздан сураңыз, андан кийин гана кайра төлөңүз.';
+  @override String get payRefunded => 'Кызмат акчаны кайтарды';
+  @override String get payRefundedLead => 'Бул төлөм эсепке алынган жок. Эсеп дагы эле төлөнө элек болсо, кайра төлөңүз.';
+  @override String get payAlready => 'Буга чейин төлөнгөн';
+  @override String get payAlreadyLead => 'Бул үчүн акча буга чейин келген, экинчи жолу төлөбөңүз. Квитанция төлөмдөр тарыхында.';
+  @override String get payAgain => 'Кайра аракет кылуу';
+  @override String get payTooOften => 'Аракет өтө көп болду. Бир нече мүнөт күтүңүз';
+  @override String payOtherAmount(String sum) => 'Кызмат башка сумманы күтөт: $sum сом. Текшерип, кайра басыңыз';
+  @override String get payNoBill => 'Бул номер боюнча кызмат эсептөө тапкан жок. Номерди текшериңиз';
+  @override String get payOldAmount => 'Бул эсепти башка телефондон мурунку сумма менен төлөп жатышат. Жарым сааттан кийин аракет кылыңыз';
+  @override String get payRefundedChip => 'Акча кайтарылды';
+  @override String get payRefundedBill => 'Кызмат бул эсеп үчүн акчаны кайтарды, эсеп кайра төлөнө элек';
+  @override String get payTicketsOff => 'Билеттерди азырынча колдонмодо төлөөгө болбойт';
+  @override String get autopayNone => 'Азырынча автотөлөм жок';
+  @override String get autopayNoneLead => 'Ар бир эсепти банкыңыздын колдонмосунда өзүңүз төлөйсүз';
 }
 
 String plural3(int n, String one, String few, String many) {

@@ -16,6 +16,7 @@ import 'pages/notify_page.dart';
 import 'pages/org_page.dart';
 import 'pages/orgs_page.dart';
 import 'pages/overview_page.dart';
+import 'pages/pay_page.dart';
 import 'pages/payments_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/staff_page.dart';
@@ -96,16 +97,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, _) => const NoTransitionPage(child: ApiPage()),
           ),
           GoRoute(
+            path: '/svc/pay',
+            pageBuilder: (_, s) => NoTransitionPage(child: PayPage(back: s.uri.queryParameters['eltolom'])),
+          ),
+          GoRoute(
             path: '/svc/settings',
             pageBuilder: (_, _) => const NoTransitionPage(child: SettingsPage()),
           ),
           GoRoute(
             path: '/adm/orgs',
-            pageBuilder: (_, _) => const NoTransitionPage(child: OrgsPage()),
+            pageBuilder: (_, s) => NoTransitionPage(child: OrgsPage(back: s.uri.queryParameters['eltolom'])),
           ),
           GoRoute(
             path: '/adm/orgs/:id',
-            pageBuilder: (_, s) => NoTransitionPage(child: OrgPage(id: s.pathParameters['id']!)),
+            pageBuilder: (_, s) => NoTransitionPage(child: OrgPage(id: s.pathParameters['id']!, back: s.uri.queryParameters['eltolom'])),
           ),
           GoRoute(
             path: '/adm/unmatched',

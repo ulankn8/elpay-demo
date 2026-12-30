@@ -10,3 +10,8 @@ void Function() listenFileDrops(void Function(PickedFile file) onFile, {void Fun
 
 /// Перезагрузить страницу — в тестах нечего перезагружать.
 void reloadPage() {}
+
+/// Открыть адрес в этой же вкладке и в новой — в тестах браузера нет.
+void openHere(String url) {}
+
+void openTab(String url) {}

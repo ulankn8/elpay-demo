@@ -18,6 +18,19 @@ class AutopayPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
 
+    // Через банк сам телефон заплатить не может: каждый платёж человек
+    // подтверждает в приложении банка. Сюда ведут и старые подсказки.
+    if (ref.watch(bankPayProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.autopayTitle)),
+        body: ListView(
+          children: [
+            EmptyState(icon: Icons.autorenew_rounded, title: s.autopayNone, lead: s.autopayNoneLead),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(s.autopayTitle)),
       body: SafeArea(

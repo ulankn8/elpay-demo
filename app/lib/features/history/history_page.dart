@@ -23,6 +23,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   String _cat = 'all';
 
   @override
+  void initState() {
+    super.initState();
+    // Не вернула ли служба деньги за оплаченное.
+    ref.read(pendingPaysProvider.notifier).sweep();
+  }
+
+  @override
   void dispose() {
     _search.dispose();
     super.dispose();
@@ -105,7 +112,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                               children: [
                                 Expanded(child: Text(entry.key, style: context.t.titleLarge)),
                                 Amount(
-                                  som(entry.value.fold<double>(0, (a, p) => a + p.amount)),
+                                  som(entry.value.fold<double>(0, (a, p) => p.refunded ? a : a + p.amount)),
                                   size: 14,
                                 ),
                               ],
@@ -158,7 +165,9 @@ class _PaymentRow extends StatelessWidget {
   Widget build(BuildContext context) => AppRow(
         leading: CatTile(payment.cat, catIcon(payment.cat), soft: true),
         title: S.of(context).tr(payment.title),
-        subtitle: '${S.of(context).dayMonthText(payment.date)}, ${hhmm(payment.date)} · ${payment.account}',
+        subtitle: '${payment.refunded ? S.of(context).payRefundedChip : '${S.of(context).dayMonthText(payment.date)}, ${hhmm(payment.date)}'}'
+            ' · ${payment.account}',
+        subtitleColor: payment.refunded ? context.c.chipBadFg : null,
         trailing: Amount(som(payment.amount), size: 15),
         chevron: true,
         onTap: () => context.push('/receipt', extra: payment),

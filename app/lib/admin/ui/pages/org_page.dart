@@ -5,13 +5,18 @@ import 'package:go_router/go_router.dart';
 import '../../../core/tokens.dart';
 import '../../data/models.dart';
 import '../../state/admin_state.dart';
+import '../../state/server_state.dart';
+import '../eltolom_panel.dart';
 import '../kit.dart';
 import '../shell.dart';
 
 /// Подключение службы по шагам: данные → реквизиты → комиссия → доступ → первый файл.
 class OrgPage extends ConsumerStatefulWidget {
-  const OrgPage({super.key, required this.id});
+  const OrgPage({super.key, required this.id, this.back});
   final String id;
+
+  /// `?eltolom=…` — с чем вернулись с сайта ElTolom.
+  final String? back;
   @override
   ConsumerState<OrgPage> createState() => _OrgPageState();
 }
@@ -397,6 +402,8 @@ class _OrgPageState extends ConsumerState<OrgPage> {
           ],
         ),
         const SizedBox(height: 16),
+        // Без сервера подключать нечего — страница остаётся прежней.
+        if (ref.watch(cabinetApiProvider) != null) ...[EltolomPanel(org: o, back: widget.back), const SizedBox(height: 16)],
         AdaptiveRow(
           crossAxisAlignment: CrossAxisAlignment.start,
           gap: 16,

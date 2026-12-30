@@ -26,8 +26,12 @@ class ObjectPage extends ConsumerStatefulWidget {
 class _ObjectPageState extends ConsumerState<ObjectPage> {
   Set<String>? _selected;
 
-  Set<String> _initial(List<Bill> bills) =>
-      bills.where((b) => !b.paid && !b.autopay).map((b) => b.id).toSet();
+  /// Автоплатёж есть только в демо: при оплате через банк такой счёт никто
+  /// сам не спишет, и пропускать его в «Оплатить всё» нельзя.
+  Set<String> _initial(List<Bill> bills) => bills
+      .where((b) => !b.paid && (!b.autopay || ref.read(bankPayProvider)))
+      .map((b) => b.id)
+      .toSet();
 
   /// Выбор по умолчанию ставится один раз — но только когда начисления
   /// уже пришли. Раньше `_selected ??= _initial(bills)` срабатывал на
@@ -277,7 +281,7 @@ class _Content extends ConsumerWidget {
 }
 
 /// Строка услуги: галочка, сумма справа, срок и своя кнопка «Оплатить».
-class _ObjectBillRow extends StatelessWidget {
+class _ObjectBillRow extends ConsumerWidget {
   const _ObjectBillRow({
     required this.bill,
     required this.selected,
@@ -288,7 +292,7 @@ class _ObjectBillRow extends StatelessWidget {
   final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
     final due = dueLabel(context, bill);
 
@@ -342,7 +346,7 @@ class _ObjectBillRow extends StatelessWidget {
                                 : ChipTone.soft,
                       ),
                     ),
-                    if (bill.autopay) ...[
+                    if (bill.autopay && !ref.watch(bankPayProvider)) ...[
                       const SizedBox(width: 6),
                       Flexible(child: AppChip(s.autopayTitle, tone: ChipTone.ok)),
                     ],

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/analytics.dart';
 import '../../core/failure.dart';
+import '../../core/format.dart';
 import '../../core/ids.dart';
 import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
@@ -12,6 +13,7 @@ import '../../core/result.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
+import '../auth/lock_screen.dart';
 
 const _tag = 'pay-flow';
 
@@ -19,14 +21,34 @@ const _tag = 'pay-flow';
 /// Долг записан в плане: переход на int тыйын делается перед шлюзом.
 const _epsilon = 0.01;
 
+/// Платежи от этой суммы подтверждаются отдельно, если включена защита
+/// крупных платежей. Число то же, что в строке s.confirmBig
+/// («Подтверждать платежи от 20 000 сом») — менять их нужно вместе.
+const bigPaymentFrom = 20000.0;
+
+/// Защита крупных платежей: флаг существовал в настройках, но его никто
+/// не читал — обещанная в интерфейсе проверка фактически отсутствовала.
+Future<bool> confirmBigPayment(BuildContext context, WidgetRef ref, double amount) async =>
+    amount < bigPaymentFrom || !ref.read(securityProvider).confirmBig || await confirmIdentity(context, ref, amount);
+
+/// Почему сервер не начал платёж. Служба без приёма оплаты сюда не входит:
+/// о ней говорит сам экран.
+String payFailureText(S s, AppFailure failure) => switch (failure) {
+      AppFailure(code: '429') => s.payTooOften,
+      AppFailure(field: 'amount', :final value?) => s.payOtherAmount(som(value.toDouble())),
+      AppFailure(field: 'account') => s.payNoBill,
+      AppFailure(field: 'started') => s.payOldAmount,
+      _ => failureTitle(s, failure),
+    };
+
 /// Проводит платёж и возвращает номер квитанции (null — не прошло).
 /// Один путь для всех оплат: счёт из ленты, платёж по реквизитам, QR, билет.
 ///
-/// ОПЛАТА ОСТАЁТСЯ ЗАГЛУШКОЙ: списание делает [StubPaymentsRepository],
-/// который всегда отвечает успехом, поэтому ветки «отказ» и «нет сети» ниже
-/// против живого шлюза не проверены — это известная дыра, и закрывается она
-/// вместе с боевой реализацией. Экраны об этом честно предупреждают плашкой
-/// по `paymentsRepoProvider.isStub`.
+/// ЭТО ПУТЬ ДЕМО: списание с кошелька или карты делает
+/// [StubPaymentsRepository], который всегда отвечает успехом. Экраны честно
+/// предупреждают об этом плашкой по `paymentsRepoProvider.isStub`.
+/// Настоящая оплата идёт иначе — через банк: direct_pay_sheet.dart
+/// и pay_wait_page.dart.
 ///
 /// [key] передаёт экран, который умеет повторить попытку: повтор по кнопке
 /// идёт с тем же ключом идемпотентности, и шлюз не спишет деньги дважды.
@@ -99,9 +121,8 @@ Future<String?> payAndFinish(
   if (no.isEmpty) {
     // «Платёж принят, подтверждаем»: боевой шлюз асинхронный — отвечает
     // «принято», а исход приходит позже (и его дочитывает
-    // `PaymentsRepository.status(key)`). Значения PayStatus.pending в модели
-    // пока нет (его добавляет лана моделей), поэтому случай опознаётся по
-    // отсутствию номера квитанции: списание принято, квитанции ещё нет.
+    // `PaymentsRepository.status(key)`). Случай опознаётся по отсутствию
+    // номера квитанции: списание принято, квитанции ещё нет.
     // Счёт оплаченным НЕ помечаем и на экран успеха не уходим.
     showAppSnack(context, s.payPending);
     return null;

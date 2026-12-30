@@ -8,23 +8,25 @@ import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
-import '../auth/lock_screen.dart';
+import 'direct_pay_sheet.dart';
 import 'method_picker.dart';
 import 'pay_flow.dart';
 
-/// Платежи от этой суммы подтверждаются отдельно, если включена защита
-/// крупных платежей. Число то же, что в строке s.confirmBig
-/// («Подтверждать платежи от 20 000 сом») — менять их нужно вместе.
-const bigPaymentFrom = 20000.0;
-
-/// Последний шаг любой оплаты: чем платим. Способ подставлен из профиля,
-/// меняется здесь же. Само списание — через заглушку платежей.
+/// Последний шаг любой оплаты.
+///
+/// Демо: чем платим. Способ подставлен из профиля, меняется здесь же. Само
+/// списание — через заглушку платежей.
+///
+/// Настоящая оплата: выбирать нечего, деньги идут службе через приложение
+/// банка — [DirectPaySheet]. [to] нужен платежу без начисления: получателя
+/// начисления шторка находит сама.
 Future<void> openPaySheet(
   BuildContext context,
   WidgetRef ref, {
   required double amount,
   required List<Bill> bills,
   required List<Payment> records,
+  PayRecipient? to,
   VoidCallback? onPaid,
 }) {
   return showModalBottomSheet<void>(
@@ -32,12 +34,14 @@ Future<void> openPaySheet(
     useRootNavigator: true,
     useSafeArea: true,
     isScrollControlled: true,
-    builder: (_) => _PaySheet(
-      amount: amount,
-      bills: bills,
-      records: records,
-      onPaid: onPaid,
-    ),
+    builder: (_) => ref.read(bankPayProvider)
+        ? DirectPaySheet(bills: bills, records: records, to: to)
+        : _PaySheet(
+            amount: amount,
+            bills: bills,
+            records: records,
+            onPaid: onPaid,
+          ),
   );
 }
 
@@ -65,12 +69,8 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
   IdempotencyKey? _attempt;
 
   Future<void> _pay() async {
-    // Защита крупных платежей: флаг существовал в настройках, но его никто
-    // не читал — обещанная в интерфейсе проверка фактически отсутствовала.
-    if (widget.amount >= bigPaymentFrom && ref.read(securityProvider).confirmBig) {
-      final agreed = await confirmIdentity(context, ref, widget.amount);
-      if (!mounted || !agreed) return;
-    }
+    final agreed = await confirmBigPayment(context, ref, widget.amount);
+    if (!mounted || !agreed) return;
 
     setState(() => _busy = true);
     final key = _attempt ??= ref.read(idGenProvider).key('payments.pay');

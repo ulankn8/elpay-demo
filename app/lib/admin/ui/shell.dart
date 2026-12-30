@@ -35,6 +35,7 @@ final _svcMenu = <Object>[
   'Служба',
   const _Item('/svc/staff', Icons.verified_user_outlined, 'Сотрудники и доступ'),
   _Item('/svc/api', Icons.code_rounded, 'API для 1С', badge: (_) => 'скоро'),
+  const _Item('/svc/pay', Icons.qr_code_2_rounded, 'Приём оплаты'),
   const _Item('/svc/settings', Icons.settings_outlined, 'Реквизиты'),
 ];
 
@@ -183,7 +184,8 @@ class _Side extends ConsumerWidget {
                       ),
                     )
                   else
-                    _MenuTile(item: m as _Item, on: location.startsWith(m.path) && !(m.path == '/svc/overview' && inAdmin)),
+                    // С косой чертой: «/svc/pay» — не начало «/svc/payments».
+                    _MenuTile(item: m as _Item, on: '$location/'.startsWith('${m.path}/') && !(m.path == '/svc/overview' && inAdmin)),
               ],
             ),
           ),
@@ -241,7 +243,7 @@ class _Side extends ConsumerWidget {
                 IconButton(
                   tooltip: 'Выйти',
                   onPressed: () async {
-                    await ref.read(actionsProvider).run((s) => s.signOut());
+                    await ref.read(actionsProvider).signOut();
                     if (context.mounted) context.go('/login');
                   },
                   icon: const Icon(Icons.logout_rounded, color: K.sideMuted, size: 19),
@@ -316,6 +318,7 @@ const _titles = {
   '/svc/import/journal': 'Журнал импортов',
   '/svc/import': 'Импорт из 1С',
   '/svc/payments': 'Платежи и реестр',
+  '/svc/pay': 'Приём оплаты', // после «/svc/payments»: берётся первый подходящий
   '/svc/notify': 'Уведомления',
   '/svc/staff': 'Сотрудники и доступ',
   '/svc/api': 'Интеграция по API',
@@ -354,7 +357,8 @@ class _TopState extends ConsumerState<_Top> {
         : '${store.demoOrg.name} · ${monthsNom[p.month - 1]} ${p.year}';
     final narrow = isNarrow(context);
     return Container(
-      height: 68,
+      // Не меньше, а не ровно: крупный шрифт в 68 точек не помещается.
+      constraints: const BoxConstraints(minHeight: 68),
       padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 24),
       decoration: const BoxDecoration(
         color: Colors.white,

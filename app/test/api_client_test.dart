@@ -35,6 +35,30 @@ void main() {
   Matcher failsWith(FailureKind kind) =>
       throwsA(isA<AppFailure>().having((f) => f.kind, 'kind', kind));
 
+  test('относительный адрес сервера считается от адреса страницы', () async {
+    final asked = <Uri>[];
+    Future<void> ask(String base) => ApiClient(
+          config: AppConfig(
+            apiBaseUrl: base,
+            useMockData: true,
+            paymentsEnabled: true,
+            realAuthEnabled: false,
+            requestTimeout: const Duration(seconds: 1),
+            verboseLogs: false,
+          ),
+          client: MockClient((r) async {
+            asked.add(r.url);
+            return http.Response('{}', 200, headers: jsonUtf8);
+          }),
+        ).getJson('/pay/services');
+
+    await ask('/api');
+    await ask('https://app.example.com/api');
+    // В браузере Uri.base — адрес страницы, в тестах — папка запуска.
+    expect(asked, [Uri.base.resolve('/api/pay/services'), Uri.parse('https://app.example.com/api/pay/services')]);
+    expect(asked.first.hasScheme, isTrue);
+  });
+
   test('401 превращается в auth', () async {
     var calls = 0;
     final client = ApiClient(

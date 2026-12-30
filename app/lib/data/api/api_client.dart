@@ -68,7 +68,7 @@ class ApiClient {
     Object? body,
     Map<String, String>? extra,
   }) async {
-    final uri = Uri.parse('${_config.apiBaseUrl}$path').replace(queryParameters: query);
+    final uri = _resolve(path).replace(queryParameters: query);
     final token = await tokenProvider?.call();
     final headers = <String, String>{
       'accept': 'application/json',
@@ -114,6 +114,14 @@ class ApiClient {
     throw last ?? const AppFailure.network();
   }
 
+  /// Полный адрес запроса. Относительный API_BASE_URL («/api») считается от
+  /// адреса страницы: веб-сборка лежит на том же сервере, и имя сервера
+  /// в неё вшивать незачем. На телефоне страницы нет — там адрес полный.
+  Uri _resolve(String path) {
+    final uri = Uri.parse('${_config.apiBaseUrl}$path');
+    return uri.hasScheme ? uri : Uri.base.resolveUri(uri);
+  }
+
   dynamic _decode(http.Response response) {
     final code = response.statusCode;
     if (code == 401 || code == 403) {
@@ -133,8 +141,15 @@ class ApiClient {
       throw AppFailure(FailureKind.server, message: 'ответ не JSON', cause: e);
     }
     if (code >= 400) {
-      final message = decoded is Map ? '${decoded['message'] ?? 'ошибка запроса'}' : 'ошибка запроса';
-      throw AppFailure(FailureKind.validation, message: message, code: '$code');
+      final body = decoded is Map ? decoded : const {};
+      final (field, value) = (body['field'], body['value']);
+      throw AppFailure(
+        FailureKind.validation,
+        message: '${body['message'] ?? 'ошибка запроса'}',
+        code: '$code',
+        field: field is String && field.isNotEmpty ? field : null,
+        value: value is num ? value : null,
+      );
     }
     return decoded;
   }

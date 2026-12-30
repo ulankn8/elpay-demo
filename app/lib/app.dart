@@ -26,6 +26,7 @@ import 'features/objects/object_page.dart';
 import 'features/stories/story_viewer_page.dart';
 import 'features/payments/autopay_page.dart';
 import 'features/payments/new_payment_page.dart';
+import 'features/payments/pay_wait_page.dart';
 import 'features/payments/payments_page.dart';
 import 'features/payments/qr_page.dart';
 import 'features/payments/success_page.dart';
@@ -178,8 +179,25 @@ GoRouter buildRouter(Ref ref) {
         },
       ),
       GoRoute(
+        path: '/pay-wait',
+        builder: (_, state) => switch (state.extra) {
+          (final PendingPay pay, final bool more) => PayWaitPage(pay: pay, more: more),
+          _ => NotFoundPage(location: state.uri.toString()),
+        },
+      ),
+      GoRoute(
         path: '/success',
         builder: (_, state) {
+          // Оплата через банк приносит ответ сервера, заглушка — итог.
+          if (state.extra case (final PayOrder order, final bool more)) {
+            return SuccessPage(
+              amount: order.amount,
+              count: 1,
+              receiptNo: order.receiptNo,
+              test: order.test,
+              more: more,
+            );
+          }
           final args = state.extra as (double, int, String)?;
           return SuccessPage(
             amount: args?.$1 ?? 0,
@@ -222,6 +240,9 @@ class ElTolomApp extends ConsumerWidget {
     // отложенных операций. Без этой строки подключение, сделанное без
     // сети, лежало бы в очереди и не отправлялось никогда.
     ref.watch(syncWatcherProvider);
+    // Платежи, начатые раньше: спросить о них при запуске и по возвращении
+    // из приложения банка.
+    ref.watch(pendingPayWatcherProvider);
     // Push: после входа телефон регистрируется на сервере, по нажатию на
     // уведомление открывается нужный экран.
     ref.watch(pushWatcherProvider);
