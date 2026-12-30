@@ -14,7 +14,7 @@ class AppTheme {
           secondary: Brand.p700,
           surface: Brand.bg,
           onSurface: Brand.ink,
-          error: Brand.danger,
+          error: Brand.dangerInk,
         ),
         AppColors.light,
         Brand.soft,
@@ -28,7 +28,7 @@ class AppTheme {
           secondary: Brand.dP700,
           surface: Brand.dBg,
           onSurface: Brand.dInk,
-          error: Brand.danger,
+          error: Brand.dDangerInk,
         ),
         AppColors.dark,
         Brand.dSoft,
@@ -85,6 +85,8 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(54),
+          // Крупный шрифт переносит подпись: строкам нужен воздух от края.
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           backgroundColor: Brand.primary,
           foregroundColor: Brand.onPrimary,
           disabledBackgroundColor: Brand.primary.withValues(alpha: .4),
@@ -93,6 +95,34 @@ class AppTheme {
               fontFamily: _font, fontSize: 16, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
+      ),
+      // Второстепенная кнопка — той же высоты и формы, что главная: без темы
+      // Material рисовал чёрную «пилюлю» со светло-зелёной подписью.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          backgroundColor: scheme.surface,
+          foregroundColor: colors.accent,
+          textStyle: const TextStyle(
+              fontFamily: _font, fontSize: 15.5, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ).copyWith(
+          side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused)
+              ? BorderSide(color: colors.accent, width: 2)
+              : BorderSide(color: colors.line, width: 1.5)),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: Brand.primary,
+        foregroundColor: Brand.onPrimary,
+        extendedTextStyle: const TextStyle(
+            fontFamily: _font, fontSize: 15, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      badgeTheme: const BadgeThemeData(
+        backgroundColor: Brand.dangerInk,
+        textColor: Colors.white,
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
@@ -105,7 +135,7 @@ class AppTheme {
         filled: true,
         fillColor: scheme.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintStyle: TextStyle(color: colors.muted2, fontWeight: FontWeight.w500),
+        hintStyle: TextStyle(color: colors.muted, fontWeight: FontWeight.w500),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: colors.line, width: 1.5),
@@ -116,11 +146,11 @@ class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Brand.danger, width: 1.5),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Brand.danger, width: 1.5),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(

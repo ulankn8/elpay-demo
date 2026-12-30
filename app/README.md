@@ -68,7 +68,7 @@ flutter build web                  # веб-демо
 
 ```bash
 flutter analyze   # статический анализ, должно быть «No issues found»
-flutter test      # ядро, кэш, очередь, правила подключения счетов, экраны
+flutter test      # ядро, кэш, очередь, правила подключения счетов, экраны, доступность
 ```
 
 Анализ идёт в строгом режиме типов (`strict-casts` и `strict-raw-types` в

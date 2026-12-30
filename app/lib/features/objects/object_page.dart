@@ -73,15 +73,17 @@ class _ObjectPageState extends ConsumerState<ObjectPage> {
       appBar: AppBar(title: Text(object == null ? '' : s.tr(object.name))),
       body: SafeArea(
         top: false,
+        // Нижняя панель сама отступает от края: иначе под ней серая полоса.
+        bottom: ref.watch(billsProvider).value?.byObject(widget.objectId).every((b) => b.paid) ?? true,
         // Пока начисления грузятся, экран показывает скелет, а не
         // EmptyState «всё оплачено»: раньше эти 250–350 мс выглядели как
         // честный ответ «платить нечего».
         child: AsyncSection<BillsState>(
           value: ref.watch(billsProvider),
           onRetry: () => ref.read(billsProvider.notifier).refresh(),
-          skeleton: const Padding(
-            padding: EdgeInsets.fromLTRB(Brand.gutter, 12, Brand.gutter, 20),
-            child: LoadingRows(count: 4),
+          skeleton: Padding(
+            padding: context.pagePadding(12, 20),
+            child: const LoadingRows(count: 4),
           ),
           data: (state) {
             final bills = state.byObject(widget.objectId).where((b) => !b.paid).toList()
@@ -128,13 +130,15 @@ class _Content extends ConsumerWidget {
     final deadline = bills.isEmpty
         ? null
         : bills.map((b) => b.due).reduce((a, b) => a.isBefore(b) ? a : b);
+    final overdue = deadline != null &&
+        bills.any((b) => b.daysLeft(ref.watch(clockProvider)()) < 0);
     final allSelected = bills.isNotEmpty && selected.length == bills.length;
 
     return Column(
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 20),
+            padding: context.pagePadding(4, 20),
             children: [
               if (object != null)
                 AppCard(
@@ -178,8 +182,10 @@ class _Content extends ConsumerWidget {
                             ),
                           ),
                           if (deadline != null)
-                            AppChip('${s.dueBy} ${s.dayMonthText(deadline)}',
-                                tone: ChipTone.warn),
+                            AppChip(
+                              overdue ? s.overdue : '${s.dueBy} ${s.dayMonthText(deadline)}',
+                              tone: overdue ? ChipTone.bad : ChipTone.warn,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -210,16 +216,18 @@ class _Content extends ConsumerWidget {
                 )
               else ...[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+                  padding: const EdgeInsets.only(right: 2, bottom: 4),
                   child: Row(
                     children: [
+                      const SizedBox(width: 16 - AppCheckbox.slack),
                       AppCheckbox(
                         on: allSelected,
+                        label: s.selectAll,
                         onTap: () => onSetAll(
                           allSelected ? <String>{} : bills.map((b) => b.id).toSet(),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 12 - AppCheckbox.slack),
                       Expanded(
                         child: Text(
                           allSelected
@@ -272,7 +280,7 @@ class _Content extends ConsumerWidget {
                         bills: chosen,
                         records: recordsFromBills(chosen),
                       ),
-              child: Text('${s.payAllSum} · ${som(sum)} ${s.som}'),
+              child: Text('${s.payAllSum} · ${som(sum)} ${s.som}', textAlign: TextAlign.center),
             ),
           ),
       ],
@@ -294,67 +302,78 @@ class _ObjectBillRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
-    final due = dueLabel(context, bill);
+    final due = dueLabel(context, bill, ref.watch(clockProvider)());
+
+    final title = Text(s.tr(bill.title),
+        maxLines: 2, overflow: TextOverflow.ellipsis, style: context.t.titleMedium);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      // Область нажатия галочки больше её самой, поэтому отступы слева и
+      // сверху меньше: на экране квадрат стоит там же, где и стоял.
+      padding: const EdgeInsets.fromLTRB(16 - AppCheckbox.slack, 5, 16, 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          AppCheckbox(on: selected, onTap: onToggle, label: s.tr(bill.title)),
+          const SizedBox(width: 12 - AppCheckbox.slack),
           Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: AppCheckbox(on: selected, onTap: onToggle),
+            padding: const EdgeInsets.only(top: 9),
+            child: CatTile(bill.cat, catIcon(bill.cat), size: 42, radius: 12, soft: true),
           ),
           const SizedBox(width: 12),
-          CatTile(bill.cat, catIcon(bill.cat), size: 42, radius: 12, soft: true),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(
-                      child: Text(s.tr(bill.title),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.t.titleMedium),
-                    ),
-                    const SizedBox(width: 10),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Крупному шрифту сумма рядом не оставляет места, и слово
+                  // «Электросеть» рвётся пополам: тогда она под названием.
+                  if (MediaQuery.textScalerOf(context).scale(10) > 11.5) ...[
+                    title,
                     Amount(som(bill.amount), size: 15),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text('${s.tr(bill.subtitle)} · ${bill.account}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.t.bodySmall),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: AppChip(
-                        // в списке — короткая форма, подробности на карточке счёта
-                        due.overdue ? s.overdue : due.text,
-                        tone: due.overdue
-                            ? ChipTone.bad
-                            : due.soon
-                                ? ChipTone.warn
-                                : ChipTone.soft,
-                      ),
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(child: title),
+                        const SizedBox(width: 10),
+                        Amount(som(bill.amount), size: 15),
+                      ],
                     ),
-                    if (bill.autopay && !ref.watch(bankPayProvider)) ...[
-                      const SizedBox(width: 6),
-                      Flexible(child: AppChip(s.autopayTitle, tone: ChipTone.ok)),
-                    ],
-                    const SizedBox(width: 10),
-                    _PayPill(onTap: () => context.push('/bill', extra: bill)),
-                  ],
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text('${s.tr(bill.subtitle)} · ${bill.account}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.t.bodySmall),
+                  const SizedBox(height: 2),
+                  // Крупный шрифт и длинный кыргызский: кнопка уходит на свою
+                  // строку, а срок не обрезается до «до 2…».
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      children: [
+                        AppChip(
+                          // в списке — короткая форма, подробности на карточке счёта
+                          due.overdue ? s.overdue : due.text,
+                          tone: due.overdue
+                              ? ChipTone.bad
+                              : due.soon
+                                  ? ChipTone.warn
+                                  : ChipTone.soft,
+                        ),
+                        if (bill.autopay && !ref.watch(bankPayProvider))
+                          AppChip(s.autopayTitle, tone: ChipTone.ok),
+                        _PayPill(onTap: () => context.push('/bill', extra: bill)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -372,24 +391,22 @@ class _PayPill extends StatelessWidget {
     final s = S.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fg = dark ? const Color(0xFF6FE0BB) : Brand.p700;
-    return Material(
-      color: dark ? Brand.primary.withValues(alpha: .16) : Brand.light2,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Brand.primary.withValues(alpha: .32), width: 1),
-          ),
-          child: Text(s.pay,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
-        ),
+    // Кнопка выглядит на 36 точек, а нажимается на все 48.
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 36),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        backgroundColor: dark ? Brand.primary.withValues(alpha: .16) : Brand.light2,
+        foregroundColor: fg,
+        side: BorderSide(color: Brand.primary.withValues(alpha: .32)),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(
+            fontFamily: 'Montserrat', fontSize: 13.5, fontWeight: FontWeight.w700),
       ),
+      child: Text(s.pay),
     );
   }
 }

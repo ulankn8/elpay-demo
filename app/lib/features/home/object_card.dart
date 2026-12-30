@@ -36,11 +36,15 @@ class ObjectCard extends StatelessWidget {
     required this.object,
     required this.bills,
     required this.onPay,
+    required this.now,
   });
 
   final PayObject object;
   final List<Bill> bills;
   final VoidCallback onPay;
+
+  /// Сегодня: по нему срок становится просрочкой.
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -81,14 +85,17 @@ class ObjectCard extends StatelessWidget {
           const Positioned.fill(child: Glow(spots: _glow)),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: _content(s, due, sum, paidCount, deadline),
+            child: _content(
+                s, due, sum, paidCount, deadline, due.any((b) => b.daysLeft(now) < 0)),
           ),
         ],
       ),
     );
   }
 
-  Widget _content(S s, List<Bill> due, double sum, int paidCount, DateTime? deadline) => Column(
+  Widget _content(S s, List<Bill> due, double sum, int paidCount, DateTime? deadline,
+          bool overdue) =>
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -141,7 +148,7 @@ class ObjectCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .13),
+                    color: overdue ? Brand.dangerInk : Colors.white.withValues(alpha: .13),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -149,7 +156,7 @@ class ObjectCard extends StatelessWidget {
                     children: [
                       const Icon(Icons.event_outlined, size: 13, color: Colors.white),
                       const SizedBox(width: 5),
-                      Text('${s.dueBy} ${s.dayMonthText(deadline)}',
+                      Text(overdue ? s.overdue : '${s.dueBy} ${s.dayMonthText(deadline)}',
                           style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,

@@ -80,11 +80,13 @@ class _EventPageState extends ConsumerState<EventPage> {
       appBar: AppBar(title: Text(s.buyTicket)),
       body: SafeArea(
         top: false,
+        // Нижняя панель сама отступает от края: иначе под ней серая полоса.
+        bottom: false,
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 16),
+                padding: context.pagePadding(8, 16),
                 children: [
                   AppCard(
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
@@ -113,10 +115,12 @@ class _EventPageState extends ConsumerState<EventPage> {
                           child: Text(s.seatsCount(_count), style: context.t.titleMedium),
                         ),
                         IconButton(
+                          tooltip: s.ticketLess,
                           onPressed: _count > 1 ? () => setState(() => _count--) : null,
                           icon: const Icon(Icons.remove_circle_outline_rounded),
                         ),
                         IconButton(
+                          tooltip: s.ticketMore,
                           onPressed: _count < 8 ? () => setState(() => _count++) : null,
                           icon: const Icon(Icons.add_circle_outline_rounded),
                         ),
@@ -144,8 +148,7 @@ class _EventPageState extends ConsumerState<EventPage> {
               ),
             ),
             Container(
-              padding: EdgeInsets.fromLTRB(
-                  Brand.gutter, 12, Brand.gutter, MediaQuery.of(context).padding.bottom + 12),
+              padding: context.pagePadding(12, MediaQuery.of(context).padding.bottom + 12),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 border: Border(top: BorderSide(color: context.c.line2)),

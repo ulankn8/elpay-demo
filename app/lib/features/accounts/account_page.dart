@@ -48,7 +48,7 @@ class AccountPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             AsyncSection<AccountsState>(
               value: accounts,
@@ -170,7 +170,7 @@ class _AccountBody extends ConsumerWidget {
               ),
               const RowDivider(indent: 16),
               AppRow(
-                leading: Icon(Icons.link_off_rounded, size: 26, color: Brand.danger),
+                leading: Icon(Icons.link_off_rounded, size: 26, color: Theme.of(context).colorScheme.error),
                 title: s.disconnectAccount,
                 onTap: () async {
                   final done = await openDisconnectSheet(context, ref, account);
@@ -342,7 +342,8 @@ class _DisconnectSheetState extends ConsumerState<_DisconnectSheet> {
         const SizedBox(height: 6),
         FilledButton(
           onPressed: _busy ? null : _submit,
-          style: FilledButton.styleFrom(backgroundColor: Brand.danger),
+          style: FilledButton.styleFrom(
+              backgroundColor: Brand.dangerInk, foregroundColor: Colors.white),
           child: _busy
               ? const SizedBox(
                   width: 22,

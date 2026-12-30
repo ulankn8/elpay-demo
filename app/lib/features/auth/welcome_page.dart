@@ -201,7 +201,7 @@ class _Top extends ConsumerWidget {
         ),
         Container(
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: c.line2, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: c.line2, borderRadius: BorderRadius.circular(14)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -213,15 +213,15 @@ class _Top extends ConsumerWidget {
                   excludeSemantics: true,
                   onTap: () => ref.read(settingsProvider.notifier).setLocale(code),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(11),
                     onTap: () => ref.read(settingsProvider.notifier).setLocale(code),
                     child: Container(
-                      constraints: const BoxConstraints(minWidth: 44, minHeight: 38),
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: now == code ? Theme.of(context).colorScheme.surface : null,
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: BorderRadius.circular(11),
                       ),
                       child: Text(
                         name,

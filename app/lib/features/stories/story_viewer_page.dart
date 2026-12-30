@@ -169,7 +169,13 @@ class _StoryPage extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [colors.first, colors.last, Color.lerp(colors.last, Brand.ink, .35)!],
+          // Цвет услуги чуть темнее, чем на значке: белый текст на жёлтом
+          // и розовом без этого не прочитать.
+          colors: [
+            Color.lerp(colors.first, Brand.ink, .25)!,
+            Color.lerp(colors.last, Brand.ink, .35)!,
+            Color.lerp(colors.last, Brand.ink, .6)!,
+          ],
           begin: Alignment.topCenter,
           end: Alignment.bottomRight,
         ),
@@ -182,20 +188,28 @@ class _StoryPage extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onPrev,
-                  onLongPressStart: (_) => onHold(true),
-                  onLongPressEnd: (_) => onHold(false),
+                child: Semantics(
+                  button: true,
+                  label: s.back,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onPrev,
+                    onLongPressStart: (_) => onHold(true),
+                    onLongPressEnd: (_) => onHold(false),
+                  ),
                 ),
               ),
               Expanded(
                 flex: 2,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onNext,
-                  onLongPressStart: (_) => onHold(true),
-                  onLongPressEnd: (_) => onHold(false),
+                child: Semantics(
+                  button: true,
+                  label: s.cont,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onNext,
+                    onLongPressStart: (_) => onHold(true),
+                    onLongPressEnd: (_) => onHold(false),
+                  ),
                 ),
               ),
             ],
@@ -247,18 +261,19 @@ class _StoryPage extends StatelessWidget {
                 // автор и русское «2 ч назад».
                 Text(s.tr(story.ago),
                     style: TextStyle(
-                        fontSize: 12, color: Colors.white.withValues(alpha: .7))),
+                        fontSize: 12, color: Colors.white.withValues(alpha: .9))),
                 const Spacer(),
                 IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
+                  tooltip: s.close,
                   icon: const Icon(Icons.close_rounded, color: Colors.white),
                 ),
               ],
             ),
           ),
           Positioned(
-            left: 24,
-            right: 24,
+            left: context.gutter + 4,
+            right: context.gutter + 4,
             top: pad.top + 130,
             bottom: 140,
             child: SingleChildScrollView(
@@ -283,6 +298,7 @@ class _StoryPage extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       letterSpacing: -.7,
                       color: Colors.white,
+                      shadows: Brand.onImage,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -292,7 +308,8 @@ class _StoryPage extends StatelessWidget {
                       fontSize: 15.5,
                       height: 1.5,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: .9),
+                      color: Colors.white,
+                      shadows: Brand.onImage,
                     ),
                   ),
                 ],
@@ -300,8 +317,8 @@ class _StoryPage extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 20,
-            right: 20,
+            left: context.gutter,
+            right: context.gutter,
             bottom: pad.bottom + 22,
             child: Column(
               children: [
@@ -325,7 +342,7 @@ class _StoryPage extends StatelessWidget {
                 Text(
                   '${s.storyStep(frameIndex + 1, story.frames.length)} · ${s.storiesMore}',
                   style: TextStyle(
-                      fontSize: 12.5, color: Colors.white.withValues(alpha: .72)),
+                      fontSize: 12.5, color: Colors.white.withValues(alpha: .9)),
                 ),
               ],
             ),

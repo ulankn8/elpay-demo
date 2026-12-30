@@ -22,7 +22,7 @@ class SecurityPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             AppCard(
               child: Column(
@@ -176,7 +176,7 @@ class DevicesPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Tip(s.devicesLead),
             const SizedBox(height: 16),
@@ -195,8 +195,9 @@ class DevicesPage extends ConsumerWidget {
                       ),
                       title: s.tr(list[i].title),
                       subtitle: '${s.tr(list[i].place)} · ${s.tr(list[i].lastSeen)}',
+                      badge: list[i].current ? AppChip(s.thisDevice, tone: ChipTone.ok) : null,
                       trailing: list[i].current
-                          ? AppChip(s.thisDevice, tone: ChipTone.ok)
+                          ? null
                           : TextButton(
                               onPressed: () {
                                 ref.read(devicesProvider.notifier).revoke(list[i].id);

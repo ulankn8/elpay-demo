@@ -219,6 +219,13 @@ class _ConnectAccountPageState extends ConsumerState<ConnectAccountPage> {
       ),
       body: SafeArea(
         top: false,
+        // Нижняя панель сама отступает от края: иначе под ней серая полоса.
+        bottom: switch (state.step) {
+          _ when bills.hasValue && objects.isEmpty => true,
+          ConnectStep.preview || ConnectStep.done => false,
+          ConnectStep.results => state.selectable.isEmpty,
+          _ => true,
+        },
         child: switch (state.step) {
           // Счёт подключается К ОБЪЕКТУ: без объектов мастер бессмысленен,
           // и раньше подключение в этом случае молча выходило из метода.
@@ -239,7 +246,7 @@ class _ConnectAccountPageState extends ConsumerState<ConnectAccountPage> {
   }
 
   Widget _noObjects(S s) => ListView(
-        padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 24),
+        padding: context.pagePadding(8, 24),
         children: [
           AppCard(
             child: EmptyState(
@@ -267,12 +274,16 @@ class _ConnectAccountPageState extends ConsumerState<ConnectAccountPage> {
         Expanded(
           child: ListView(
             controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 20),
+            padding: context.pagePadding(4, 20),
             children: [
               Text(s.connectLead, style: context.t.bodyMedium?.copyWith(height: 1.45)),
               const SizedBox(height: 16),
-              _ModeSwitch(
-                byAddress: state.byAddress,
+              AppSegmented<bool>(
+                items: [
+                  (false, s.findByAccount, Icons.tag_rounded),
+                  (true, s.findByAddress, Icons.place_outlined),
+                ],
+                value: state.byAddress,
                 onChanged: (v) => ref.read(connectProvider.notifier).setMode(byAddress: v),
               ),
               const SizedBox(height: 18),
@@ -458,74 +469,6 @@ class _ConnectAccountPageState extends ConsumerState<ConnectAccountPage> {
     final text = _fieldError(s, state, ConnectRules.fieldAccountNo);
     if (text == null) return null;
     return maskHint.isEmpty ? text : s.accountNoFormat(maskHint);
-  }
-}
-
-/// Переключатель способа поиска.
-class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({required this.byAddress, required this.onChanged});
-  final bool byAddress;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final c = context.c;
-
-    Widget item(String text, IconData icon, bool selected, VoidCallback onTap) => Expanded(
-          child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? Theme.of(context).colorScheme.surface : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                            color: Brand.ink.withValues(alpha: .08),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2))
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon,
-                      size: 17,
-                      color: selected ? Theme.of(context).colorScheme.onSurface : c.muted),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: selected
-                              ? Theme.of(context).colorScheme.onSurface
-                              : c.muted,
-                        )),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: c.line2, borderRadius: BorderRadius.circular(15)),
-      child: Row(
-        children: [
-          item(s.findByAccount, Icons.tag_rounded, !byAddress, () => onChanged(false)),
-          item(s.findByAddress, Icons.place_outlined, byAddress, () => onChanged(true)),
-        ],
-      ),
-    );
   }
 }
 

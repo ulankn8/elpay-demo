@@ -41,7 +41,7 @@ class ObjectsPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 92),
+          padding: context.pagePadding(8, 92),
           children: [
             Tip(s.objectsLead),
             const SizedBox(height: 16),
@@ -68,7 +68,8 @@ class ObjectsPage extends ConsumerWidget {
                           subtitle: '${state.byObject(objects[i].id).length} '
                               '${s.objectBills} · ${objects[i].address}',
                           trailing: IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 19),
+                            tooltip: s.otpChange,
+                          icon: const Icon(Icons.edit_outlined, size: 20),
                             onPressed: () => _edit(context, objects[i]),
                           ),
                         ),
@@ -227,7 +228,8 @@ class _ObjectSheetState extends ConsumerState<_ObjectSheet> {
           const SizedBox(height: 8),
           TextButton(
             onPressed: _busy ? null : () => _remove(object),
-            style: TextButton.styleFrom(foregroundColor: Brand.danger),
+            style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error),
             child: Text(s.removeWord),
           ),
         ],

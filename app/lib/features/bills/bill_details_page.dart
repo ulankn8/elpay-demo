@@ -23,18 +23,20 @@ class BillDetailsPage extends ConsumerWidget {
     final c = context.c;
     final state = ref.watch(billsProvider).value;
     final b = state?.bills.firstWhere((x) => x.id == bill.id, orElse: () => bill) ?? bill;
-    final due = dueLabel(context, b);
+    final due = dueLabel(context, b, ref.watch(clockProvider)());
     final object = state?.objects.where((o) => o.id == b.objectId).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.tr(b.title))),
       body: SafeArea(
         top: false,
+        // Нижняя панель сама отступает от края: иначе под ней серая полоса.
+        bottom: b.paid,
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 20),
+                padding: context.pagePadding(4, 20),
                 children: [
                   AppCard(
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
@@ -102,34 +104,18 @@ class BillDetailsPage extends ConsumerWidget {
               ),
             ),
             if (!b.paid)
-              Container(
-                padding: EdgeInsets.fromLTRB(Brand.gutter, 12, Brand.gutter,
-                    MediaQuery.of(context).padding.bottom + 14),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  border: Border(top: BorderSide(color: c.line2)),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: Text(s.toPayShort, style: context.t.titleMedium)),
-                        Amount(som(b.amount), size: 22),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: () => openPaySheet(
-                        context,
-                        ref,
-                        amount: b.amount,
-                        bills: [b],
-                        records: recordsFromBills([b]),
-                      ),
-                      child: Text('${s.pay} ${som(b.amount)} ${s.som}'),
-                    ),
-                  ],
+              AppBottomBar(
+                label: s.toPayShort,
+                amount: som(b.amount),
+                action: FilledButton(
+                  onPressed: () => openPaySheet(
+                    context,
+                    ref,
+                    amount: b.amount,
+                    bills: [b],
+                    records: recordsFromBills([b]),
+                  ),
+                  child: Text('${s.pay} ${som(b.amount)} ${s.som}'),
                 ),
               ),
           ],
@@ -145,11 +131,8 @@ class _AutopayRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
-      decoration:
-          BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(Brand.radiusRow)),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
       child: Row(
         children: [
           Expanded(

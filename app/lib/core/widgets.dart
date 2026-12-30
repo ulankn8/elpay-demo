@@ -79,6 +79,7 @@ class AppRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.chevron = false,
+    this.badge,
   });
 
   final Widget? leading, trailing;
@@ -88,11 +89,18 @@ class AppRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool chevron;
 
+  /// Метка под подписью: рядом с названием она отнимала у него всю строку.
+  final Widget? badge;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return InkWell(
-      onTap: onTap,
+    final toggle = trailing is Switch ? trailing! as Switch : null;
+    final change = toggle?.onChanged;
+    final row = InkWell(
+      // Переключатель срабатывает от нажатия на всю строку, а не только
+      // на сам ползунок.
+      onTap: onTap ?? (change == null ? null : () => change(!toggle!.value)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
@@ -104,17 +112,18 @@ class AppRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(title,
-                      maxLines: 1,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: context.t.titleMedium),
                   if (subtitle != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(subtitle!,
-                          maxLines: 1,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: context.t.bodySmall?.copyWith(color: subtitleColor ?? c.muted)),
                     ),
+                  if (badge != null) Padding(padding: const EdgeInsets.only(top: 6), child: badge),
                 ],
               ),
             ),
@@ -129,6 +138,8 @@ class AppRow extends StatelessWidget {
         ),
       ),
     );
+    // Читалка экрана называет переключатель вместе с подписью строки.
+    return toggle == null ? row : MergeSemantics(child: row);
   }
 }
 
@@ -223,7 +234,9 @@ class SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(2, 26, 2, 12),
         child: Row(
           children: [
-            Expanded(child: Text(title, style: context.t.titleLarge)),
+            Expanded(
+              child: Semantics(header: true, child: Text(title, style: context.t.titleLarge)),
+            ),
             ?trailing,
           ],
         ),
@@ -265,7 +278,7 @@ class Tip extends StatelessWidget {
   }
 }
 
-/// Таблица «ключ — значение» на мягкой подложке.
+/// Таблица «ключ — значение»: карточка, значения ровно по правому краю.
 class KeyValueBox extends StatelessWidget {
   const KeyValueBox(this.rows, {super.key});
   final List<(String, String)> rows;
@@ -273,24 +286,25 @@ class KeyValueBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(Brand.radiusRow)),
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: c.line),
+            if (i > 0) Divider(height: 1, color: c.line2),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 11),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
+                    flex: 2,
                     child: Text(rows[i].$1,
                         style: context.t.bodyMedium?.copyWith(color: c.muted)),
                   ),
                   const SizedBox(width: 16),
-                  Flexible(
+                  Expanded(
+                    flex: 3,
                     child: Text(rows[i].$2,
                         textAlign: TextAlign.right,
                         style: context.t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
@@ -347,23 +361,27 @@ class CopyRow extends StatelessWidget {
 
 /// Пустое состояние.
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, this.lead});
+  const EmptyState({super.key, required this.icon, required this.title, this.lead, this.action});
   final IconData icon;
   final String title;
   final String? lead;
 
+  /// Куда идти дальше: пустой экран без кнопки — тупик.
+  final Widget? action;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Padding(
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
       child: Column(
         children: [
           Container(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(color: c.soft, shape: BoxShape.circle),
-            child: Icon(icon, color: c.muted2, size: 28),
+            decoration: BoxDecoration(color: c.chipOkBg, shape: BoxShape.circle),
+            child: Icon(icon, color: c.accent, size: 28),
           ),
           const SizedBox(height: 14),
           Text(title, textAlign: TextAlign.center, style: context.t.titleMedium),
@@ -371,6 +389,7 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 6),
             Text(lead!, textAlign: TextAlign.center, style: context.t.bodySmall),
           ],
+          if (action != null) ...[const SizedBox(height: 20), action!],
         ],
       ),
     );
@@ -396,7 +415,7 @@ Future<bool?> confirmDialog(BuildContext context, String question, String action
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          style: TextButton.styleFrom(foregroundColor: Brand.danger),
+          style: TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error),
           child: Text(action),
         ),
       ],
@@ -447,7 +466,6 @@ class ErrorView extends StatelessWidget {
                 onPressed: onRetry,
                 style: TextButton.styleFrom(
                   foregroundColor: c.chipBadFg,
-                  minimumSize: const Size(0, 32),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
                 child: Text(s.retryAction),
@@ -502,7 +520,7 @@ class OfflineBanner extends StatelessWidget {
     final s = S.of(context);
     final c = context.c;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: EdgeInsets.fromLTRB(14, onRetry == null ? 10 : 0, onRetry == null ? 14 : 2, onRetry == null ? 10 : 0),
       decoration: BoxDecoration(
         color: c.chipWarnBg,
         borderRadius: BorderRadius.circular(Brand.radiusRow),
@@ -517,9 +535,10 @@ class OfflineBanner extends StatelessWidget {
                     fontSize: 12.5, fontWeight: FontWeight.w600, color: c.chipWarnFg)),
           ),
           if (onRetry != null)
-            GestureDetector(
-              onTap: onRetry,
-              child: Icon(Icons.refresh_rounded, size: 18, color: c.chipWarnFg),
+            IconButton(
+              onPressed: onRetry,
+              tooltip: s.retryAction,
+              icon: Icon(Icons.refresh_rounded, size: 20, color: c.chipWarnFg),
             ),
         ],
       ),
@@ -548,16 +567,16 @@ class LoadingRows extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                        color: c.soft2, borderRadius: BorderRadius.circular(12)),
+                        color: c.line2, borderRadius: BorderRadius.circular(12)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(height: 12, width: 140, color: c.soft2),
+                        Container(height: 12, width: 140, color: c.line2),
                         const SizedBox(height: 8),
-                        Container(height: 10, width: 90, color: c.soft2),
+                        Container(height: 10, width: 90, color: c.line2),
                       ],
                     ),
                   ),
@@ -699,9 +718,9 @@ class AppBottomBar extends StatelessWidget {
     final hasTotal = label != null || amount != null;
     return Container(
       padding: EdgeInsets.fromLTRB(
-        Brand.gutter,
+        context.gutter,
         12,
-        Brand.gutter,
+        context.gutter,
         MediaQuery.of(context).padding.bottom + 14,
       ),
       decoration: BoxDecoration(
@@ -783,7 +802,8 @@ class AppSheet extends StatelessWidget {
       );
 }
 
-/// Галочка-квадрат 26×26 из прототипа.
+/// Галочка-квадрат 26×26 из прототипа в области нажатия 48×48: по самому
+/// квадрату пальцем не попасть. Отступы вокруг ставят с учётом [slack].
 ///
 /// Material Checkbox выглядит иначе и не даёт нужного радиуса, поэтому
 /// в экранах жила своя копия — дважды, с разным цветом рамки.
@@ -797,31 +817,160 @@ class AppCheckbox extends StatelessWidget {
     this.size = 26,
     this.radius = 8,
     this.iconSize = 16,
+    this.label,
   });
+
+  static const tapSize = 48.0;
+
+  /// Пустое поле вокруг квадрата внутри области нажатия.
+  static const slack = (tapSize - 26) / 2;
 
   final bool on;
   final VoidCallback? onTap;
   final double size, radius, iconSize;
+
+  /// Что отмечает галочка — для читалки экрана.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final enabled = onTap != null;
     final border = on ? Brand.primary : (enabled ? c.muted2 : c.line2);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: on ? Brand.primary : Colors.transparent,
-          border: Border.all(color: border, width: 1.6),
-          borderRadius: BorderRadius.circular(radius),
+    return Semantics(
+      checked: on,
+      enabled: enabled,
+      label: label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 24,
+        child: SizedBox.square(
+          dimension: tapSize,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: on ? Brand.primary : Colors.transparent,
+                border: Border.all(color: border, width: 1.6),
+                borderRadius: BorderRadius.circular(radius),
+              ),
+              child: on
+                  ? Icon(Icons.check_rounded, size: iconSize, color: Brand.onPrimary)
+                  : null,
+            ),
+          ),
         ),
-        child: on
-            ? Icon(Icons.check_rounded, size: iconSize, color: Brand.onPrimary)
-            : null,
+      ),
+    );
+  }
+}
+
+/// Поле с подписью над ним. Подпись отдана самому полю: иначе читалка экрана
+/// объявляет его без имени.
+class LabeledField extends StatelessWidget {
+  const LabeledField({super.key, required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8, left: 2),
+            child: ExcludeSemantics(child: Text(label, style: context.t.labelMedium)),
+          ),
+          Semantics(label: label, child: child),
+        ],
+      );
+}
+
+/// Переключатель разделов: одна дорожка, выбранный — белой плашкой.
+///
+/// Раньше жил тремя копиями (вход, отчёты, подключение счёта) разной высоты,
+/// все ниже 48 точек и без имени для читалки экрана и клавиатуры.
+class AppSegmented<T> extends StatelessWidget {
+  const AppSegmented({super.key, required this.items, required this.value, required this.onChanged});
+
+  final List<(T, String, IconData?)> items;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final scheme = Theme.of(context).colorScheme;
+    // Длинной подписи — больше места: поровну «По лицевому счёту» сжималось
+    // и было мельче соседней вкладки. Короткие стоят поровну.
+    final long = items.any((e) => e.$2.length > 12) ||
+        MediaQuery.textScalerOf(context).scale(10) > 11;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.line2, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          for (final (id, label, icon) in items)
+            Expanded(
+              flex: long ? label.length + 5 : 1,
+              child: Semantics(
+                button: true,
+                selected: id == value,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  height: 48,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: id == value ? scheme.surface : scheme.surface.withValues(alpha: 0),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: id == value
+                        ? [
+                            BoxShadow(
+                                color: Brand.ink.withValues(alpha: .08),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2)),
+                          ]
+                        : null,
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      onTap: () => onChanged(id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Center(
+                          // Крупный шрифт и узкий телефон: подпись сжимается
+                          // целиком, а не обрывается многоточием.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (icon != null) ...[
+                                  Icon(icon,
+                                      size: 17, color: id == value ? scheme.onSurface : c.muted),
+                                  const SizedBox(width: 7),
+                                ],
+                                Text(label,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: id == value ? scheme.onSurface : c.muted,
+                                    )),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

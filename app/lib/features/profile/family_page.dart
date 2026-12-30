@@ -27,7 +27,7 @@ class FamilyPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 92),
+          padding: context.pagePadding(8, 92),
           children: [
             Tip(s.familyLead),
             const SizedBox(height: 16),
@@ -43,7 +43,7 @@ class FamilyPage extends ConsumerWidget {
                         leading: _Avatar(name: list[i].name),
                         title: list[i].name,
                         subtitle: '${s.tr(list[i].role)} · ${list[i].phone}',
-                        trailing: AppChip(
+                        badge: AppChip(
                           list[i].canPay ? s.canPay : s.canView,
                           tone: list[i].canPay ? ChipTone.ok : ChipTone.soft,
                         ),
@@ -104,7 +104,8 @@ class FamilyPage extends ConsumerWidget {
                       ref.read(familyProvider.notifier).remove(current.id);
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
-                    style: TextButton.styleFrom(foregroundColor: Brand.danger),
+                    style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error),
                     child: Text(s.removeWord),
                   ),
                 ],
@@ -207,7 +208,7 @@ class _Avatar extends StatelessWidget {
     return Container(
       width: 44,
       height: 44,
-      decoration: BoxDecoration(color: context.c.soft, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: context.c.line2, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Text(initials,
           style: TextStyle(

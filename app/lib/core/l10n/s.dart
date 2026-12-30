@@ -185,6 +185,8 @@ abstract class S {
   String get reportsTitle;
   String get periodMonth;
   String get periodYear;
+  String get periodPrev;
+  String get periodNext;
   String get spentTotal;
   String get byCategory;
   String get byObject;
@@ -306,6 +308,8 @@ abstract class S {
   String get ticketsEmpty;
   String get buyTicket;
   String get ticketCount;
+  String get ticketLess;
+  String get ticketMore;
   String get ticketBought;
   String get showQr;
   String get ticketUsed;
@@ -726,6 +730,8 @@ class SRu implements S {
   @override String get reportsTitle => 'Отчёты';
   @override String get periodMonth => 'Месяц';
   @override String get periodYear => 'Год';
+  @override String get periodPrev => 'Предыдущий период';
+  @override String get periodNext => 'Следующий период';
   @override String get spentTotal => 'Потрачено';
   @override String get byCategory => 'По категориям';
   @override String get byObject => 'По объектам';
@@ -869,6 +875,8 @@ class SRu implements S {
   @override String get ticketsEmpty => 'Билетов пока нет';
   @override String get buyTicket => 'Купить билет';
   @override String get ticketCount => 'Сколько билетов';
+  @override String get ticketLess => 'Меньше билетов';
+  @override String get ticketMore => 'Больше билетов';
   @override String get ticketBought => 'Билет куплен';
   @override String get showQr => 'Показать QR на входе';
   @override String get ticketUsed => 'Билет использован';
@@ -1272,6 +1280,8 @@ class SKy implements S {
   @override String get reportsTitle => 'Отчёттор';
   @override String get periodMonth => 'Ай';
   @override String get periodYear => 'Жыл';
+  @override String get periodPrev => 'Мурунку мезгил';
+  @override String get periodNext => 'Кийинки мезгил';
   @override String get spentTotal => 'Сарпталды';
   @override String get byCategory => 'Категориялар боюнча';
   @override String get byObject => 'Объекттер боюнча';
@@ -1414,6 +1424,8 @@ class SKy implements S {
   @override String get ticketsEmpty => 'Азырынча билет жок';
   @override String get buyTicket => 'Билет сатып алуу';
   @override String get ticketCount => 'Канча билет';
+  @override String get ticketLess => 'Билетти азайтуу';
+  @override String get ticketMore => 'Билетти көбөйтүү';
   @override String get ticketBought => 'Билет сатып алынды';
   @override String get showQr => 'Кирүүдө QR көрсөтүү';
   @override String get ticketUsed => 'Билет колдонулду';

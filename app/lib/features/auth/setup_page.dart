@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/s.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets.dart';
 import '../../state/providers.dart';
 
 /// Знакомство после входа: имя и адрес — от них зависят счета и уведомления.
@@ -55,18 +56,19 @@ class _SetupPageState extends ConsumerState<SetupPage> {
       appBar: AppBar(),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.setupTitle, style: context.t.headlineMedium),
             const SizedBox(height: 8),
             Text(s.setupLead, style: context.t.bodyMedium?.copyWith(color: c.muted)),
             const SizedBox(height: 24),
-            Text(s.nameLabel, style: context.t.labelMedium),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: s.nameHint),
+            LabeledField(
+              label: s.nameLabel,
+              child: TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(hintText: s.nameHint),
+              ),
             ),
             const SizedBox(height: 18),
             Text(s.cityLabel, style: context.t.labelMedium),
@@ -93,13 +95,14 @@ class _SetupPageState extends ConsumerState<SetupPage> {
               ],
             ),
             const SizedBox(height: 18),
-            Text(s.addressLabel, style: context.t.labelMedium),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _address,
-              decoration: InputDecoration(
-                hintText: s.addressHint,
-                prefixIcon: Icon(Icons.location_on_outlined, color: c.muted2),
+            LabeledField(
+              label: s.addressLabel,
+              child: TextField(
+                controller: _address,
+                decoration: InputDecoration(
+                  hintText: s.addressHint,
+                  prefixIcon: Icon(Icons.location_on_outlined, color: c.muted2),
+                ),
               ),
             ),
             const SizedBox(height: 26),

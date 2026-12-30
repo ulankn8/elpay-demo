@@ -66,7 +66,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 10),
+              padding: context.pagePadding(4, 10),
               child: TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
@@ -80,7 +80,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               height: 40,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: Brand.gutter),
+                padding: EdgeInsets.symmetric(horizontal: context.gutter),
                 children: [
                   _FilterChip(
                     label: s.filterAll,
@@ -103,7 +103,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       title: q.isEmpty ? s.historyEmpty : s.nothingFound,
                     )
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+                      padding: context.pagePadding(8, 28),
                       children: [
                         for (final entry in groups.entries) ...[
                           Padding(

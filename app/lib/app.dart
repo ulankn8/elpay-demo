@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/cupertino.dart' show CupertinoLocalizations;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -269,6 +271,11 @@ class ElTolomApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // На компьютере ленты и карточки листаются и мышью: по умолчанию
+      // Flutter Web тянет их только пальцем, и второй объект не открыть.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: PointerDeviceKind.values.toSet(),
+      ),
       routerConfig: router,
       // Замок кода-пароля — над навигатором: его не обходит ни ссылка, ни «назад».
       // Снаружи замка — обновление: версию, которую сервер уже не понимает,

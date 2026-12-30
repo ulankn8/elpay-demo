@@ -59,7 +59,7 @@ class _PersonalPageState extends ConsumerState<PersonalPage> {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             TextField(
               controller: _name,
@@ -87,7 +87,9 @@ class _PersonalPageState extends ConsumerState<PersonalPage> {
                 leading: CatTile('power', Icons.smartphone_rounded, soft: true),
                 title: session?.phone ?? '—',
                 subtitle: s.phoneChangeLead,
-                trailing: TextButton(
+                // Под номером, а не сбоку: рядом с длинной кыргызской подписью
+                // кнопки номер рвался на две строки.
+                badge: OutlinedButton(
                   onPressed: () => _changePhone(context),
                   child: Text(s.phoneChange),
                 ),

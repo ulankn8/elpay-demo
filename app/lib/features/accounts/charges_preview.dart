@@ -42,7 +42,7 @@ class ChargesPreviewView extends ConsumerWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 20),
+            padding: context.pagePadding(4, 20),
             children: [
               Tip(s.previewLead),
               if (preview.nearestDue != null) ...[
@@ -257,7 +257,7 @@ class ConnectResultView extends ConsumerWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 20),
+            padding: context.pagePadding(8, 20),
             children: [
               AppCard(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),

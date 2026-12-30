@@ -303,7 +303,11 @@ class AddressesNotifier extends Notifier<List<AddressItem>> with SyncedList<Addr
   AddressItem? _home() {
     final session = ref.read(sessionProvider);
     if (session == null || session.address.isEmpty) return null;
-    return AddressItem(id: 'a1', title: 'Дом', address: '${session.city}, ${session.address}');
+    // Город уже бывает вписан в сам адрес — «Ош, Ош, ул. …» не нужен.
+    final full = session.address.startsWith(session.city)
+        ? session.address
+        : '${session.city}, ${session.address}';
+    return AddressItem(id: 'a1', title: 'Дом', address: full);
   }
 
   void _syncHome() {

@@ -107,27 +107,22 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 20),
+                padding: context.pagePadding(8, 20),
                 children: [
                   Text(s.otpTitle, textAlign: TextAlign.center, style: context.t.headlineMedium),
                   const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(sent,
-                            textAlign: TextAlign.center,
-                            style: context.t.bodyMedium?.copyWith(color: c.muted)),
-                      ),
-                      TextButton(
-                        onPressed: () => context.pop(),
-                        style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 6)),
-                        child: Text(s.otpChange),
-                      ),
-                    ],
+                  // Номер целиком на одной строке: разорванный посередине
+                  // не сверить взглядом. «Изменить» — под ним.
+                  Text(sent.replaceFirst(widget.destination, widget.destination.replaceAll(' ', '\u00A0')),
+                      textAlign: TextAlign.center,
+                      style: context.t.bodyMedium?.copyWith(color: c.muted)),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => context.pop(),
+                      child: Text(s.otpChange),
+                    ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 12),
                   Center(
                     child: SizedBox(
                       width: 300,
@@ -135,8 +130,10 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                         children: [
                           Opacity(
                             opacity: 0,
+                            alwaysIncludeSemantics: true,
                             child: TextField(
                               controller: _ctrl,
+                              decoration: InputDecoration(labelText: s.otpTitle),
                               focusNode: _focus,
                               keyboardType: TextInputType.number,
                               maxLength: 4,
@@ -148,7 +145,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                               },
                             ),
                           ),
+                          // Имя для читалки экрана — у самого поля под клетками.
                           GestureDetector(
+                            excludeFromSemantics: true,
                             onTap: () => _focus.requestFocus(),
                             child: Row(
                               children: [
@@ -188,7 +187,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(Brand.gutter, 0, Brand.gutter, 12),
+              padding: context.pagePadding(0, 12),
               child: InkWell(
                 borderRadius: BorderRadius.circular(Brand.radiusRow),
                 onTap: () {
@@ -197,10 +196,10 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                   _verify(_ctrl.text);
                 },
                 child: Container(
-                  height: 56,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  constraints: const BoxConstraints(minHeight: 56),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                      color: c.soft, borderRadius: BorderRadius.circular(Brand.radiusRow)),
+                      color: c.line2, borderRadius: BorderRadius.circular(Brand.radiusRow)),
                   child: Row(
                     children: [
                       Icon(
@@ -236,7 +235,7 @@ class _Cell extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final border = error
-        ? Brand.danger
+        ? Theme.of(context).colorScheme.error
         : ok
             ? Brand.primary
             : active
@@ -303,7 +302,8 @@ class _Status extends StatelessWidget {
     if (error != null) {
       return Text(error!,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600));
+          style: TextStyle(
+              color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600));
     }
     if (left > 0) {
       return Text(s.otpResendIn('0:${left.toString().padLeft(2, '0')}'),

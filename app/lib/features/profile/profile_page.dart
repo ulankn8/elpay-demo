@@ -32,7 +32,7 @@ class ProfilePage extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.profileTitle, style: context.t.displaySmall),
             const SizedBox(height: 16),
@@ -54,7 +54,8 @@ class ProfilePage extends ConsumerWidget {
                             fontSize: 26, fontWeight: FontWeight.w700, color: Brand.onPrimary)),
                   ),
                   const SizedBox(height: 12),
-                  Text(session?.name ?? '', style: context.t.headlineSmall),
+                  Text(session?.name ?? '',
+                      textAlign: TextAlign.center, style: context.t.headlineSmall),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,

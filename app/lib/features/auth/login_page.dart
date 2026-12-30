@@ -92,14 +92,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       appBar: AppBar(leading: const BackButton()),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.loginTitle, style: context.t.headlineMedium),
             const SizedBox(height: 8),
             Text(s.loginLead, style: context.t.bodyMedium?.copyWith(color: c.muted)),
             const SizedBox(height: 22),
-            _MethodSwitch(
-              method: _method,
+            AppSegmented<AuthMethod>(
+              items: [
+                (AuthMethod.phone, s.byPhone, Icons.smartphone_rounded),
+                (AuthMethod.email, s.byEmail, Icons.mail_outline_rounded),
+                (AuthMethod.telegram, s.byTelegram, Icons.send_rounded),
+              ],
+              value: _method,
               onChanged: (m) => setState(() {
                 _method = m;
                 _error = null;
@@ -107,46 +112,50 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
             const SizedBox(height: 22),
             if (_method == AuthMethod.phone) ...[
-              _Label(s.phoneLabel),
-              TextField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                autofocus: true,
-                onChanged: (v) {
-                  final masked = phoneMask(v);
-                  if (masked != v) {
-                    _phone.value = TextEditingValue(
-                      text: masked,
-                      selection: TextSelection.collapsed(offset: masked.length),
-                    );
-                  }
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: InputDecoration(
-                  hintText: s.phoneHint,
-                  errorText: _error,
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 15, 8, 15),
-                    child: Text('+996',
-                        style: context.t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+              LabeledField(
+                label: s.phoneLabel,
+                child: TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  autofocus: true,
+                  onChanged: (v) {
+                    final masked = phoneMask(v);
+                    if (masked != v) {
+                      _phone.value = TextEditingValue(
+                        text: masked,
+                        selection: TextSelection.collapsed(offset: masked.length),
+                      );
+                    }
+                    if (_error != null) setState(() => _error = null);
+                  },
+                  decoration: InputDecoration(
+                    hintText: s.phoneHint,
+                    errorText: _error,
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 15, 8, 15),
+                      child: Text('+996',
+                          style: context.t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                    ),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 0),
                   ),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 0),
                 ),
               ),
             ] else if (_method == AuthMethod.email) ...[
-              _Label(s.emailLabel),
-              TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autofocus: true,
-                autofillHints: const [AutofillHints.email],
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: InputDecoration(
-                  hintText: s.emailHint,
-                  errorText: _error,
-                  prefixIcon: Icon(Icons.mail_outline_rounded, color: c.muted2),
+              LabeledField(
+                label: s.emailLabel,
+                child: TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofocus: true,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
+                  decoration: InputDecoration(
+                    hintText: s.emailHint,
+                    errorText: _error,
+                    prefixIcon: Icon(Icons.mail_outline_rounded, color: c.muted2),
+                  ),
                 ),
               ),
             ] else ...[
@@ -198,92 +207,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             const SizedBox(height: 14),
             Text(s.agreement,
                 textAlign: TextAlign.center,
-                style: context.t.labelSmall?.copyWith(color: c.muted2, height: 1.4)),
+                style: context.t.labelSmall?.copyWith(color: c.muted, height: 1.4)),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8, left: 2),
-        child: Text(text, style: context.t.labelMedium),
-      );
-}
-
-class _MethodSwitch extends StatelessWidget {
-  const _MethodSwitch({required this.method, required this.onChanged});
-  final AuthMethod method;
-  final ValueChanged<AuthMethod> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final c = context.c;
-    final items = [
-      (AuthMethod.phone, s.byPhone, Icons.smartphone_rounded),
-      (AuthMethod.email, s.byEmail, Icons.mail_outline_rounded),
-      (AuthMethod.telegram, s.byTelegram, Icons.send_rounded),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: c.line2, borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        children: [
-          for (final (m, label, icon) in items)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(m),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: m == method
-                        ? Theme.of(context).colorScheme.surface
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: m == method
-                        ? [
-                            BoxShadow(
-                                color: Brand.ink.withValues(alpha: .08),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2))
-                          ]
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(icon,
-                          size: 16,
-                          color: m == method ? Theme.of(context).colorScheme.onSurface : c.muted),
-                      const SizedBox(width: 6),
-                      // Flexible — иначе на узком телефоне «Telegram» распирает сегмент.
-                      Flexible(
-                        child: Text(label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: m == method
-                                  ? Theme.of(context).colorScheme.onSurface
-                                  : c.muted,
-                            )),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

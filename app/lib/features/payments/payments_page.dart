@@ -32,7 +32,7 @@ class PaymentsPage extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.paymentsTitle, style: context.t.displaySmall),
             const SizedBox(height: 18),
@@ -45,28 +45,33 @@ class PaymentsPage extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
             ],
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionTile(
-                    icon: Icons.receipt_long_rounded,
-                    cat: 'power',
-                    title: s.newPayment,
-                    lead: s.newPaymentLead,
-                    onTap: () => context.push('/new-payment'),
+            // Высота плиток общая: перенос заголовка в одной не делает
+            // соседнюю короче.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ActionTile(
+                      icon: Icons.receipt_long_rounded,
+                      cat: 'power',
+                      title: s.newPayment,
+                      lead: s.newPaymentLead,
+                      onTap: () => context.push('/new-payment'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ActionTile(
-                    icon: Icons.qr_code_scanner_rounded,
-                    cat: 'kid',
-                    title: s.qrPay,
-                    lead: s.qrPayLead,
-                    onTap: () => context.push('/qr'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _ActionTile(
+                      icon: Icons.qr_code_scanner_rounded,
+                      cat: 'kid',
+                      title: s.qrPay,
+                      lead: s.qrPayLead,
+                      onTap: () => context.push('/qr'),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (bank) const SizedBox(height: 14) else SectionTitle(s.sectionHistoryAuto),
             AppCard(

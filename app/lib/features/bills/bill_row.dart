@@ -13,9 +13,13 @@ import '../../data/models.dart';
 IconData catIcon(String cat) => iconOfRaw(cat);
 
 /// Человеческий срок: «просрочено на 2 дня», «осталось 3 дня», «до 25 сент».
-({String text, bool overdue, bool soon}) dueLabel(BuildContext context, Bill b) {
+({String text, bool overdue, bool soon}) dueLabel(
+  BuildContext context,
+  Bill b,
+  DateTime now,
+) {
   final s = S.of(context);
-  final left = b.daysLeft(DateTime.now());
+  final left = b.daysLeft(now);
   if (left < 0) {
     final n = -left;
     return (text: '${s.overdue} · $n ${s.daysWord(n)}', overdue: true, soon: false);

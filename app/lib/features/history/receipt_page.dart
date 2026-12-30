@@ -27,7 +27,7 @@ class ReceiptPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             AppCard(
               padding: const EdgeInsets.fromLTRB(16, 22, 16, 20),

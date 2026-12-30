@@ -35,7 +35,7 @@ class NoticesPage extends ConsumerWidget {
         child: list.isEmpty
             ? EmptyState(icon: Icons.notifications_none_rounded, title: s.noticesEmpty)
             : ListView(
-                padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+                padding: context.pagePadding(8, 28),
                 children: [
                   AppCard(
                     child: Column(
@@ -78,7 +78,7 @@ class NoticesPage extends ConsumerWidget {
                                         const SizedBox(height: 5),
                                         Text(
                                           '${s.dayMonthText(list[i].date)}, ${hhmm(list[i].date)}',
-                                          style: context.t.labelSmall?.copyWith(color: c.muted2),
+                                          style: context.t.labelSmall?.copyWith(color: c.muted),
                                         ),
                                       ],
                                     ),
