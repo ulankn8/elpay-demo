@@ -1,18 +1,16 @@
-"""Шифрование ключей в базе и вход в кабинет."""
+"""Шифрование ключей в базе, сотрудник кабинета и счётчик попыток. Сам вход – app/auth.py."""
 
 from __future__ import annotations
 
 import json
 import time
 from collections import defaultdict, deque
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
 
 from app.config import get_settings
-
-SESSION_HOURS = 12
 
 
 def _box() -> Fernet:
@@ -31,23 +29,11 @@ def unseal(value: bytes, ttl: int | None = None) -> Any:
 class Staff:
     email: str
     org: str | None  # None – админ ElTolom, ему доступны все службы
+    name: str = ""
 
     @property
     def admin(self) -> bool:
         return self.org is None
-
-    def cookie(self) -> str:
-        return seal(asdict(self)).decode()
-
-    @staticmethod
-    def from_cookie(value: str | None) -> Staff | None:
-        # Пустой код закрывает и уже открытые демонстрационные входы.
-        if not value or not get_settings().demo_code:
-            return None
-        try:
-            return Staff(**unseal(value.encode(), SESSION_HOURS * 3600))
-        except (InvalidToken, ValueError, TypeError):
-            return None
 
 
 class Limiter:

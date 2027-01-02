@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../core/analytics.dart';
 import '../core/app_config.dart';
@@ -10,6 +11,8 @@ import '../core/net/connectivity.dart';
 import '../core/net/outbox.dart';
 import '../core/platform.dart';
 import '../core/prefs.dart';
+import '../core/result.dart';
+import '../core/token_store.dart';
 import '../data/accounts_repository.dart';
 import '../data/api/api_client.dart';
 import '../data/api/eltolom_api.dart';
@@ -19,6 +22,7 @@ import '../data/auth_repository.dart';
 import '../data/bills_repository.dart';
 import '../data/catalog_repository.dart';
 import '../data/connect_rules.dart';
+import '../data/models.dart';
 import '../data/payments_repository.dart';
 import '../data/profile_repository.dart';
 import '../data/server_payments_repository.dart';
@@ -46,6 +50,16 @@ final prefsProvider = Provider<AppPrefs>((ref) => throw UnimplementedError());
 /// Локальный кэш: тоже создаётся в main() поверх тех же SharedPreferences.
 /// В тестах подменяется на MemoryLocalStore.
 final localStoreProvider = Provider<LocalStore>((ref) => throw UnimplementedError());
+
+/// Токен входа в защищённом хранилище телефона. В тестах подменяется.
+final tokenStoreProvider = Provider<TokenStore>((ref) => const TokenStore());
+
+/// Сеть запросов входа. В тестах подменяется сервером в памяти.
+final httpClientProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
 
 /// Настройки сборки: демо или боевой API, включены ли платежи.
 final configProvider = Provider<AppConfig>((ref) => AppConfig.current);
@@ -107,16 +121,24 @@ final apiProvider = Provider<ElTolomApi>((ref) {
       clock: ref.watch(clockProvider),
     );
   }
-  final client = ApiClient(config: config);
+  final client = ApiClient(config: config, tokenProvider: ref.watch(tokenStoreProvider).read);
   ref.onDispose(client.close);
   return HttpElTolomApi(client);
 });
 
 // ───────────────────────── репозитории ─────────────────────────
 
-final authRepoProvider = Provider<AuthRepository>(
-  (ref) => MockAuthRepository(clock: ref.watch(clockProvider), ids: ref.watch(idGenProvider)),
-);
+/// Вход: через сервер, если сборка его знает, иначе демонстрационный.
+final authRepoProvider = Provider<AuthRepository>((ref) {
+  final config = ref.watch(configProvider);
+  if (!config.hasServer) return MockAuthRepository(clock: ref.watch(clockProvider), ids: ref.watch(idGenProvider));
+  final tokens = ref.watch(tokenStoreProvider);
+  final client = ApiClient(client: ref.watch(httpClientProvider), config: config, tokenProvider: tokens.read);
+  return ServerAuthRepository(client, tokens);
+});
+
+/// Как сейчас можно войти. Ошибка — значение: повтор решает человек кнопкой.
+final authInfoProvider = FutureProvider.autoDispose<Result<AuthInfo>>((ref) => ref.watch(authRepoProvider).info());
 
 /// Оплата: заглушка в демо, сервер — с `PAYMENTS_ENABLED=true`.
 ///

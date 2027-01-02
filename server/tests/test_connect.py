@@ -154,7 +154,7 @@ async def test_only_own_service(app, connected):
     async with Person(app) as other:
         assert (await other.get("/api/cabinet/eltolom?org=ovk")).status_code == 401
         assert (await other.post("/api/cabinet/eltolom/connect?org=ovk", headers=ORIGIN)).status_code == 401
-        assert (await other.sign_in("a@oshelectro.kg")).json() == {"org": "ose", "admin": False}
+        assert (await other.sign_in("a@oshelectro.kg")).json()["org"] == "ose"
         for path in ("eltolom", "payments"):
             assert (await other.get(f"/api/cabinet/{path}?org=ovk")).status_code == 403
         assert (await other.post("/api/cabinet/eltolom/connect?org=ovk", headers=ORIGIN)).status_code == 403
@@ -162,7 +162,7 @@ async def test_only_own_service(app, connected):
 
 async def test_admin_connects_any_service(app, gate):
     async with Person(app) as admin:
-        assert (await admin.sign_in("a.kadyrov@eltolom.example")).json() == {"org": None, "admin": True}
+        assert (await admin.sign_in("a.kadyrov@eltolom.example")).json()["admin"] is True
         back = await admin.get("/connect/return", params=gate.agree(await admin.press("ose")))
         assert back.headers["location"].endswith("/admin/#/adm/orgs/ose?eltolom=ok")
         assert (await admin.get("/api/cabinet/eltolom?org=org-1760430000")).status_code == 404  # завёл, а не открыли

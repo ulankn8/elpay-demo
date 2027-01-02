@@ -21,7 +21,7 @@ class NotificationsPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             AppCard(
               child: Column(
@@ -85,7 +85,7 @@ class TariffsPage extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.tariffsLead2, style: context.t.bodyMedium),
             const SizedBox(height: 16),
@@ -112,8 +112,8 @@ class TariffsPage extends StatelessWidget {
                           ),
                           const SizedBox(width: 12),
                           Text(s.tariffRows[i].$3,
-                              style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w700, color: Brand.p700)),
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700, color: context.c.accent)),
                         ],
                       ),
                     ),
@@ -148,7 +148,7 @@ class SupportPage extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Tip(s.supportHours),
             const SizedBox(height: 16),

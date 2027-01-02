@@ -5,6 +5,19 @@ import '../core/ids.dart';
 
 enum AuthMethod { phone, email, telegram }
 
+/// Как сейчас можно войти.
+class AuthInfo {
+  const AuthInfo({required this.methods, required this.codeLength, this.demoCode});
+
+  final List<AuthMethod> methods;
+  final int codeLength;
+
+  /// Код демонстрационного входа. null — вход настоящий, код приходит человеку.
+  final String? demoCode;
+
+  bool get isDemo => demoCode != null;
+}
+
 @immutable
 class Session {
   const Session({

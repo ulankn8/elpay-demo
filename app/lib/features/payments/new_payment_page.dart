@@ -163,6 +163,8 @@ class _NewPaymentPageState extends ConsumerState<NewPaymentPage> {
       appBar: AppBar(title: Text(picking ? s.whatPaying : s.newPayment)),
       body: SafeArea(
         top: false,
+        // Нижняя панель сама отступает от края: иначе под ней серая полоса.
+        bottom: picking,
         child: picking ? _stepServices(catalog) : _stepForm(),
       ),
     );
@@ -175,7 +177,7 @@ class _NewPaymentPageState extends ConsumerState<NewPaymentPage> {
     final services = catalog.quickFor(catId);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 28),
+      padding: context.pagePadding(4, 28),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 0, 2, 18),
@@ -223,7 +225,7 @@ class _NewPaymentPageState extends ConsumerState<NewPaymentPage> {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 20),
+            padding: context.pagePadding(4, 20),
             children: [
               AppCard(
                 child: AppRow(

@@ -14,7 +14,6 @@ class AppConfig {
     required this.apiBaseUrl,
     required this.useMockData,
     required this.paymentsEnabled,
-    required this.realAuthEnabled,
     required this.requestTimeout,
     required this.verboseLogs,
     this.updateManifestUrl = _updateUrl,
@@ -38,9 +37,6 @@ class AppConfig {
   /// остаются демонстрационными, а деньги по ним идут настоящие.
   final bool paymentsEnabled;
 
-  /// Боевой вход по SMS и Telegram: false — код из демо (4815).
-  final bool realAuthEnabled;
-
   final Duration requestTimeout;
   final bool verboseLogs;
 
@@ -59,10 +55,13 @@ class AppConfig {
     apiBaseUrl: _url,
     useMockData: bool.fromEnvironment('USE_MOCK', defaultValue: true),
     paymentsEnabled: bool.fromEnvironment('PAYMENTS_ENABLED'),
-    realAuthEnabled: bool.fromEnvironment('REAL_AUTH_ENABLED'),
     requestTimeout: Duration(seconds: int.fromEnvironment('TIMEOUT_S', defaultValue: 20)),
     verboseLogs: bool.fromEnvironment('VERBOSE_LOGS', defaultValue: true),
   );
 
   bool get isDemo => useMockData;
+
+  /// Сервер есть — вход идёт только через него: он и решает, демонстрационный
+  /// вход или настоящий. Отдельного флага нет, чтобы его нельзя было забыть.
+  bool get hasServer => apiBaseUrl.isNotEmpty;
 }

@@ -162,7 +162,6 @@ void main() {
           apiBaseUrl: 'https://test.eltolom.local/api',
           useMockData: true,
           paymentsEnabled: payments,
-          realAuthEnabled: false,
           requestTimeout: const Duration(seconds: 1),
           verboseLogs: false,
         )),

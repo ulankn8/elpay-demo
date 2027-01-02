@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/format.dart';
 import '../../../core/tokens.dart';
 import '../../data/models.dart';
 import '../../state/admin_state.dart';
@@ -49,6 +50,20 @@ class _OrgPageState extends ConsumerState<OrgPage> {
     await ref.read(actionsProvider).run((s) => s.saveOrg(advanced, logAction: '«${o.name}»: $what'));
     setState(() => _open = null);
     if (mounted) toast(context, 'Сохранено');
+  }
+
+  Future<void> _remind(List<Staff> staff) async {
+    final waiting = staff.where((x) => x.pending).toList();
+    if (waiting.isEmpty) {
+      return toast(context, staff.isEmpty ? 'Сначала пригласите сотрудника: шаг «Доступ сотрудникам»' : 'Все сотрудники уже входили в кабинет', bad: true);
+    }
+    for (final who in waiting) {
+      final r = await ref.read(actionsProvider).remind(who);
+      if (!mounted) return;
+      if (r.isFail) return toast(context, r.failureOrNull!.message, bad: true);
+      if (!r.valueOrNull!) return toastInvited(context, false, who.email);
+    }
+    toast(context, 'Приглашение отправлено ещё раз');
   }
 
   @override
@@ -224,7 +239,9 @@ class _OrgPageState extends ConsumerState<OrgPage> {
         stepCard(
           3,
           'Доступ сотрудникам',
-          '${staff.length} ${staff.length == 1 ? 'сотрудник' : 'сотрудника'}: ${staff.map((x) => x.email).join(', ')}',
+          staff.isEmpty
+              ? 'пока никого — пригласите сотрудника'
+              : '${staff.length} ${plural(staff.length, 'сотрудник', 'сотрудника', 'сотрудников')}: ${staff.map((x) => x.email).join(', ')}',
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -265,9 +282,11 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                 children: [
                   OutlinedButton(
                     onPressed: () async {
-                      final r = await ref.read(actionsProvider).run((x) => x.invite(orgId: o.id, name: _inviteName.text, email: _inviteEmail.text));
+                      final r = await ref.read(actionsProvider).invite(orgId: o.id, name: _inviteName.text, email: _inviteEmail.text);
+                      if (!context.mounted) return;
                       setState(() => _inviteErr = r.failureOrNull?.message);
                       if (r.isOk) {
+                        toastInvited(context, r.valueOrNull!, _inviteEmail.text.trim().toLowerCase());
                         _inviteName.clear();
                         _inviteEmail.clear();
                       }
@@ -302,7 +321,7 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                 spacing: 10,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton(onPressed: () => toast(context, 'Приглашение отправлено ещё раз'), child: const Text('Напомнить сотруднику')),
+                  OutlinedButton(onPressed: () => _remind(staff), child: const Text('Напомнить сотруднику')),
                   const SizedBox(width: 10),
                   FilledButton(
                     onPressed: () async {

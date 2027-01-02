@@ -16,11 +16,22 @@ class Settings(BaseSettings):
     data: Path = Path("data")
     site: Path | None = None
     demo_code: str = ""
+    admins: str = ""  # почты админов ElTolom через запятую
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    mail_from: str = ""
+    sms_per_day: int = 500  # потолок на случай, если SMS начнут заказывать роботы
 
     @field_validator("public_url", "gateway_url")
     @classmethod
     def _no_slash(cls, value: str) -> str:
         return value.rstrip("/")
+
+    @property
+    def admin_emails(self) -> set[str]:
+        return {email.strip().lower() for email in self.admins.split(",") if email.strip()}
 
     @property
     def https(self) -> bool:

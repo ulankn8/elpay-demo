@@ -117,51 +117,56 @@ class MethodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final c = context.c;
-    return InkWell(
-      borderRadius: BorderRadius.circular(Brand.radiusRow),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: selected ? Brand.light2.withValues(alpha: .6) : Colors.transparent,
-          border: Border.all(color: selected ? Brand.primary : c.line, width: 1.5),
-          borderRadius: BorderRadius.circular(Brand.radiusRow),
-        ),
-        child: Row(
-          children: [
-            MethodBadge(item: item),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.title.isEmpty ? s.payMethod : s.tr(item.title),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.t.titleMedium),
-                  Text(
-                    item.isWallet
-                        ? '${s.walletBalance} ${som(item.balance ?? 0)} ${s.som}'
-                        : (subtitleOverride ?? s.tr(item.subtitle)),
-                    style: context.t.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            if (showRadio)
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: selected ? Brand.primary : c.muted2,
-                      width: selected ? 7 : 1.5),
+    return Semantics(
+      // Выбранный способ виден рамкой; читалке экрана о нём говорит это поле.
+      inMutuallyExclusiveGroup: showRadio ? true : null,
+      checked: showRadio ? selected : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Brand.radiusRow),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? Brand.light2.withValues(alpha: .6) : Colors.transparent,
+            border: Border.all(color: selected ? Brand.primary : c.line, width: 1.5),
+            borderRadius: BorderRadius.circular(Brand.radiusRow),
+          ),
+          child: Row(
+            children: [
+              MethodBadge(item: item),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.title.isEmpty ? s.payMethod : s.tr(item.title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.t.titleMedium),
+                    Text(
+                      item.isWallet
+                          ? '${s.walletBalance} ${som(item.balance ?? 0)} ${s.som}'
+                          : (subtitleOverride ?? s.tr(item.subtitle)),
+                      style: context.t.bodySmall,
+                    ),
+                  ],
                 ),
-              )
-            else
-              Icon(Icons.chevron_right_rounded, size: 20, color: c.muted2),
-          ],
+              ),
+              if (showRadio)
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: selected ? Brand.primary : c.muted2,
+                        width: selected ? 7 : 1.5),
+                  ),
+                )
+              else
+                Icon(Icons.chevron_right_rounded, size: 20, color: c.muted2),
+            ],
+          ),
         ),
       ),
     );

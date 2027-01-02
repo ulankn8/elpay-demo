@@ -11,8 +11,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/failure.dart';
 import '../../core/result.dart';
 import '../data/admin_store.dart';
+import '../data/cabinet_api.dart';
 import '../data/models.dart';
 import '../platform/file_io.dart' as io;
 import 'server_state.dart';
@@ -59,13 +61,68 @@ class AdminActions {
     return r;
   }
 
-  /// Войти в кабинет и тем же кодом — на сервер, если он есть. Ответа
-  /// сервера не ждём: его сбой не должен мешать работать в кабинете.
+  CabinetApi? get _api => ref.read(cabinetApiProvider);
+
+  /// Войти в кабинет. Есть сервер — пускает он, нет — демо по общему коду.
   Future<Result<Staff>> signIn(String email, String code) async {
-    final r = await run((s) => s.signIn(email, code));
-    if (r.valueOrNull case final me?) ref.read(serverSessionProvider).signIn(me.email, code.trim());
+    final api = _api;
+    if (api == null) return run((s) => s.signIn(email, code));
+    final r = await ref.read(serverSessionProvider).signIn(api, email.trim(), code.trim());
+    if (r.valueOrNull case final me?) {
+      await run((s) => s.enter(me));
+      await syncStaff();
+    }
     return r;
   }
+
+  /// При запуске: вход на сервере мог закончиться или его закрыли.
+  /// Нет связи — кабинет остаётся открытым.
+  Future<void> checkLogin() async {
+    final api = _api;
+    final me = store.session;
+    if (api == null || me == null) return;
+    final r = await api.me();
+    if (store.session?.id != me.id) return; // пока спрашивали, вошёл другой
+    if (r.failureOrNull?.kind == FailureKind.auth) return run((s) => s.signOut());
+    // В соседней вкладке вошли иначе: об этом скажет страница «Приём оплаты».
+    if (r.valueOrNull?.email == me.email) await syncStaff();
+  }
+
+  /// Взять сотрудников с сервера. В демонстрации их там нет, остаются примеры.
+  Future<void> syncStaff() async {
+    if ((await _api?.staff())?.valueOrNull case final all?) await run((s) => s.replaceStaff(all));
+  }
+
+  /// Открыть доступ. Ответ — ушло ли письмо с приглашением.
+  Future<Result<bool>> invite({required String orgId, required String name, required String email}) async {
+    if (name.trim().isEmpty) return const Fail(AppFailure.validation('Укажите имя сотрудника', field: 'name'));
+    final r = await _api?.invite(org: orgId, name: name, email: email.trim());
+    if (r == null || _isDemo(r)) return (await run((s) => s.invite(orgId: orgId, name: name, email: email))).map((_) => true);
+    if (r.isOk) await syncStaff();
+    return _spoken(r);
+  }
+
+  /// Ещё раз послать письмо тому, кто не входил. В демонстрации писем нет.
+  Future<Result<bool>> remind(Staff who) async {
+    final r = await _api?.invite(org: who.orgId, name: who.name, email: who.email);
+    return r == null || _isDemo(r) ? const Ok(true) : _spoken(r);
+  }
+
+  Future<Result<void>> removeStaff(Staff who) async {
+    final r = await _api?.removeStaff(org: who.orgId, email: who.email);
+    if (r == null || _isDemo(r)) return run((s) => s.removeStaff(who.id));
+    if (r.isOk) await syncStaff();
+    return _spoken(r);
+  }
+
+  static bool _isDemo(Result<Object?> r) => r.failureOrNull?.field == 'demo';
+
+  /// Отказ сервера уже написан для человека, остальное объясняем сами.
+  static Result<T> _spoken<T>(Result<T> r) => switch (r) {
+        Fail(:final failure) when failure.kind != FailureKind.validation || failure.message.isEmpty =>
+          Fail(AppFailure(failure.kind, message: loginFailureText(failure), field: 'email')),
+        _ => r,
+      };
 
   Future<void> signOut() async {
     ref.read(serverSessionProvider).signOut();
@@ -74,6 +131,17 @@ class AdminActions {
 }
 
 final actionsProvider = Provider<AdminActions>(AdminActions.new);
+
+/// Сверка входа с сервером при запуске.
+final loginCheckProvider = Provider<void>((ref) => unawaited(Future.microtask(ref.read(actionsProvider).checkLogin)));
+
+/// Сбой входа и доступа словами.
+String loginFailureText(AppFailure f) => switch (f.kind) {
+      FailureKind.validation when f.message.isNotEmpty => f.message,
+      FailureKind.auth => 'Вход закончился. Войдите ещё раз',
+      FailureKind.notFound => 'Сервер эту службу не знает',
+      _ => 'Сервер не отвечает. Попробуйте ещё раз',
+    };
 
 /// Работа с файлами и страницами браузера — подменяется в виджет-тестах.
 class FileGateway {

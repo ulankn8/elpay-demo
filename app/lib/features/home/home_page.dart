@@ -32,7 +32,7 @@ class HomePage extends ConsumerWidget {
             children: [
               // Шапка и сторисы видны всегда — даже пока грузятся начисления.
               Padding(
-                padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 12),
+                padding: context.pagePadding(4, 12),
                 child: _Header(
                   name: session?.firstName ?? '',
                   address: session?.address ?? '',
@@ -51,9 +51,9 @@ class HomePage extends ConsumerWidget {
               AsyncSection<BillsState>(
                 value: billsAsync,
                 onRetry: () => ref.read(billsProvider.notifier).refresh(),
-                skeleton: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: Brand.gutter),
-                  child: LoadingRows(count: 3),
+                skeleton: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: context.gutter),
+                  child: const LoadingRows(count: 3),
                 ),
                 data: (state) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,7 +66,7 @@ class HomePage extends ConsumerWidget {
                     // наоборот снова выдавал бы ошибку сервера за офлайн.
                     if (state.failure case final f? when !f.isNetwork) ...[
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Brand.gutter),
+                        padding: EdgeInsets.symmetric(horizontal: context.gutter),
                         child: ErrorView(
                           failure: f,
                           compact: true,
@@ -76,7 +76,7 @@ class HomePage extends ConsumerWidget {
                       const SizedBox(height: 16),
                     ] else if (state.failure != null || state.fromCache) ...[
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Brand.gutter),
+                        padding: EdgeInsets.symmetric(horizontal: context.gutter),
                         child: OfflineBanner(
                           onRetry: () => ref.read(billsProvider.notifier).refresh(),
                         ),
@@ -85,12 +85,16 @@ class HomePage extends ConsumerWidget {
                     ],
                     if (state.objects.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Brand.gutter),
+                        padding: EdgeInsets.symmetric(horizontal: context.gutter),
                         child: AppCard(
                           child: EmptyState(
                             icon: Icons.home_outlined,
                             title: s.nothingYet,
                             lead: s.objectsLead,
+                            action: FilledButton(
+                              onPressed: () => context.push('/objects'),
+                              child: Text(s.createObjectAction),
+                            ),
                           ),
                         ),
                       )
@@ -101,17 +105,12 @@ class HomePage extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Brand.gutter),
+                padding: EdgeInsets.symmetric(horizontal: context.gutter),
                 child: OutlinedButton.icon(
                   onPressed: () => openNewPaymentSheet(context),
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 21),
                   label: Text(s.newPayment),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
-                    backgroundColor: Theme.of(context).colorScheme.surface,
-                    textStyle: const TextStyle(
-                        fontFamily: 'Montserrat', fontSize: 15.5, fontWeight: FontWeight.w700),
-                  ),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 ),
               ),
               const SizedBox(height: 18),
@@ -177,6 +176,7 @@ class _Header extends ConsumerWidget {
         ),
         IconButton(
           onPressed: () => context.push('/notices'),
+          tooltip: s.noticesTitle,
           icon: Badge(
             isLabelVisible: unread > 0,
             label: Text('$unread'),
@@ -188,15 +188,15 @@ class _Header extends ConsumerWidget {
   }
 }
 
-class _ObjectCarousel extends StatefulWidget {
+class _ObjectCarousel extends ConsumerStatefulWidget {
   const _ObjectCarousel({required this.state});
   final BillsState state;
 
   @override
-  State<_ObjectCarousel> createState() => _ObjectCarouselState();
+  ConsumerState<_ObjectCarousel> createState() => _ObjectCarouselState();
 }
 
-class _ObjectCarouselState extends State<_ObjectCarousel> {
+class _ObjectCarouselState extends ConsumerState<_ObjectCarousel> {
   final _controller = PageController(viewportFraction: .93);
   int _page = 0;
 
@@ -216,7 +216,12 @@ class _ObjectCarouselState extends State<_ObjectCarousel> {
       children: [
         SizedBox(
           height: 322 + 110 * (font - 1),
+          // На широком окне карточки листаются в той же колонке, что и всё
+          // остальное. Поле слева — внутри карточки, поэтому колонка шире.
+          width: math.min(MediaQuery.sizeOf(context).width, Brand.maxColumn + 2 * Brand.gutter),
           child: PageView.builder(
+            // Тень карточки иначе обрезается прямоугольником.
+            clipBehavior: context.gutter > Brand.gutter ? Clip.hardEdge : Clip.none,
             controller: _controller,
             itemCount: objects.length,
             padEnds: false,
@@ -226,6 +231,7 @@ class _ObjectCarouselState extends State<_ObjectCarousel> {
               child: ObjectCard(
                 object: objects[i],
                 bills: widget.state.byObject(objects[i].id),
+                now: ref.watch(clockProvider)(),
                 onPay: () => context.push('/object', extra: objects[i].id),
               ),
             ),
@@ -242,7 +248,7 @@ class _ObjectCarouselState extends State<_ObjectCarousel> {
                 width: i == _page ? 18 : 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: i == _page ? Brand.primary : context.c.line,
+                  color: i == _page ? Brand.primary : context.c.muted2.withValues(alpha: .5),
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),

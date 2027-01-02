@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Токены бренда ELBAGAR / ElTolom.
@@ -13,8 +15,11 @@ class Brand {
   static const ink = Color(0xFF1E2A32);
   static const ink2 = Color(0xFF2A3942);
   static const ink3 = Color(0xFF3C4A55);
-  static const muted = Color(0xFF6B7772);
-  static const muted2 = Color(0xFF9AA5A0);
+  /// Вторичный текст. Темнее, чем в прототипе (#6B7772): на сером фоне экрана
+  /// и в переключателях прежний не дотягивал до контраста 4,5:1.
+  static const muted = Color(0xFF5C6863);
+  /// Только значки и рамки: для текста он слишком светлый.
+  static const muted2 = Color(0xFF85918C);
 
   static const line = Color(0xFFE4E8E6);
   static const line2 = Color(0xFFEEF1EF);
@@ -23,6 +28,10 @@ class Brand {
   static const soft2 = Color(0xFFF9FAF9);
 
   static const danger = Color(0xFFE0533F);
+
+  /// Красный для текста и под белым текстом: у [danger] контраст 3,6:1.
+  static const dangerInk = Color(0xFFC23A28);
+  static const dDangerInk = Color(0xFFF3A797);
   static const warning = Color(0xFFE0A93F);
   static const info = Color(0xFF3F7BE0);
 
@@ -65,10 +74,20 @@ class Brand {
     );
   }
 
+  /// Тень под белым текстом на цветных обложках.
+  static const onImage = [
+    Shadow(color: Color(0x99000000), blurRadius: 8),
+    Shadow(color: Color(0x66000000), blurRadius: 2, offset: Offset(0, 1)),
+  ];
+
   static const radiusCard = 22.0;
   static const radiusRow = 16.0;
   static const radiusTile = 12.0;
   static const gutter = 20.0;
+
+  /// Ширина колонки на планшете и компьютере: строки во весь монитор
+  /// не прочитать, а сумма уезжает от названия на метр.
+  static const maxColumn = 640.0;
 }
 
 /// Дополнительные цвета, которых нет в ColorScheme.
@@ -155,4 +174,12 @@ class AppColors extends ThemeExtension<AppColors> {
 extension AppColorsX on BuildContext {
   AppColors get c => Theme.of(this).extension<AppColors>()!;
   TextTheme get t => Theme.of(this).textTheme;
+
+  /// Поля экрана. На телефоне — [Brand.gutter], на широком окне содержимое
+  /// остаётся колонкой по центру, а прокрутка работает во всю ширину.
+  double get gutter =>
+      math.max(Brand.gutter, (MediaQuery.sizeOf(this).width - Brand.maxColumn) / 2);
+
+  EdgeInsets pagePadding(double top, double bottom) =>
+      EdgeInsets.fromLTRB(gutter, top, gutter, bottom);
 }

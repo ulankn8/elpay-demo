@@ -25,6 +25,7 @@ class MarketPage extends ConsumerWidget {
         actions: [
           IconButton(
             onPressed: () => context.push('/tickets'),
+            tooltip: s.myTickets,
             icon: Badge(
               isLabelVisible: tickets.isNotEmpty,
               label: Text('${tickets.length}'),
@@ -36,7 +37,7 @@ class MarketPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Tip(s.marketLead, icon: Icons.local_activity_outlined),
             const SizedBox(height: 16),
@@ -90,8 +91,10 @@ class _EventCard extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  // Тёмная подложка: белое на жёлтой и розовой обложке
+                  // иначе не читается.
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .22),
+                    color: Brand.ink.withValues(alpha: .55),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -104,7 +107,10 @@ class _EventCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        shadows: Brand.onImage)),
               ],
             ),
           ),

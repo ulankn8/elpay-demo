@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/s.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets.dart';
 import '../../state/providers.dart';
 
 /// Знакомство после входа: имя и адрес — от них зависят счета и уведомления.
@@ -15,7 +16,8 @@ class SetupPage extends ConsumerStatefulWidget {
 
 class _SetupPageState extends ConsumerState<SetupPage> {
   late final TextEditingController _name;
-  final _address = TextEditingController(text: 'ул. Курманжан Датка, 212, кв. 14');
+  final _address = TextEditingController();
+  String? _nameError;
   String _city = 'Ош';
   bool _busy = false;
 
@@ -25,6 +27,8 @@ class _SetupPageState extends ConsumerState<SetupPage> {
   void initState() {
     super.initState();
     _name = TextEditingController(text: ref.read(sessionProvider)?.name ?? '');
+    // Имя известно заранее только у гостя демонстрации — ему и пример адреса.
+    if (_name.text.isNotEmpty) _address.text = 'ул. Курманжан Датка, 212, кв. 14';
   }
 
   @override
@@ -37,6 +41,9 @@ class _SetupPageState extends ConsumerState<SetupPage> {
   Future<void> _finish() async {
     final session = ref.read(sessionProvider);
     if (session == null) return;
+    if (_name.text.trim().isEmpty && session.name.isEmpty) {
+      return setState(() => _nameError = S.of(context).nameError);
+    }
     setState(() => _busy = true);
     await ref.read(sessionProvider.notifier).update(session.copyWith(
           name: _name.text.trim().isEmpty ? session.name : _name.text.trim(),
@@ -55,18 +62,22 @@ class _SetupPageState extends ConsumerState<SetupPage> {
       appBar: AppBar(),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.setupTitle, style: context.t.headlineMedium),
             const SizedBox(height: 8),
             Text(s.setupLead, style: context.t.bodyMedium?.copyWith(color: c.muted)),
             const SizedBox(height: 24),
-            Text(s.nameLabel, style: context.t.labelMedium),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: s.nameHint),
+            LabeledField(
+              label: s.nameLabel,
+              child: TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(hintText: s.nameHint, errorText: _nameError),
+                onChanged: (_) {
+                  if (_nameError != null) setState(() => _nameError = null);
+                },
+              ),
             ),
             const SizedBox(height: 18),
             Text(s.cityLabel, style: context.t.labelMedium),
@@ -93,13 +104,14 @@ class _SetupPageState extends ConsumerState<SetupPage> {
               ],
             ),
             const SizedBox(height: 18),
-            Text(s.addressLabel, style: context.t.labelMedium),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _address,
-              decoration: InputDecoration(
-                hintText: s.addressHint,
-                prefixIcon: Icon(Icons.location_on_outlined, color: c.muted2),
+            LabeledField(
+              label: s.addressLabel,
+              child: TextField(
+                controller: _address,
+                decoration: InputDecoration(
+                  hintText: s.addressHint,
+                  prefixIcon: Icon(Icons.location_on_outlined, color: c.muted2),
+                ),
               ),
             ),
             const SizedBox(height: 26),

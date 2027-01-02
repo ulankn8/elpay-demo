@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:eltolom/admin/data/cabinet_api.dart';
+import 'package:eltolom/admin/data/models.dart' show Role;
 import 'package:eltolom/core/failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -32,8 +33,8 @@ void main() {
   });
 
   test('вход и выход: почта и код уходят в теле, а не в адресе', () async {
-    final r = await api({'org': 'ovk', 'admin': false}).login('jypar@oshvodokanal.kg', '4815');
-    expect(r.isOk, isTrue);
+    final r = await api({'email': 'jypar@oshvodokanal.kg', 'name': 'Жыпар', 'org': 'ovk', 'admin': false}).login('jypar@oshvodokanal.kg', '4815');
+    expect((r.valueOrNull!.orgId, r.valueOrNull!.role), ('ovk', Role.staff));
     expect(sent.method, 'POST');
     expect('${sent.url}', 'https://app.eltolom.kg/api/cabinet/login');
     expect(sent.headers['content-type'], contains('application/json'));

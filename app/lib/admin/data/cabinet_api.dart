@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import '../../core/app_config.dart';
 import '../../core/failure.dart';
 import '../../core/result.dart';
+import 'models.dart' show Role, Staff;
 
 /// off — ещё не подключали, on — работает, lost — отключили на сайте ElTolom.
 enum LinkStatus { off, on, lost }
@@ -82,6 +83,9 @@ String? webUrl(Object? v) {
   return u != null && (u.isScheme('https') || u.isScheme('http')) && u.host.isNotEmpty ? '$u' : null;
 }
 
+/// Как входят: [demoCode] — общий код демонстрации, null — код приходит письмом.
+typedef LoginInfo = ({String? demoCode, int codeLength});
+
 /// Запросы к серверу кабинета.
 ///
 /// Вход сервер помнит в cookie, браузер шлёт её сам — только на тот же
@@ -100,7 +104,51 @@ class CabinetApi {
   final Uri _page;
   final Duration _timeout;
 
-  Future<Result<void>> login(String email, String code) => guard(() => _send('POST', '/cabinet/login', body: {'email': email, 'code': code}));
+  Future<Result<LoginInfo>> loginInfo() => guard(
+        () async => _parse(await _send('GET', '/auth'), (j) => (demoCode: j['demoCode'] as String?, codeLength: j['codeLength'] as int)),
+      );
+
+  /// Послать код на почту, если у неё есть доступ.
+  Future<Result<void>> requestCode(String email) => guard(() => _send('POST', '/cabinet/code', body: {'email': email}));
+
+  Future<Result<Staff>> login(String email, String code) =>
+      guard(() async => _parse(await _send('POST', '/cabinet/login', body: {'email': email, 'code': code}), _staff));
+
+  /// Кто вошёл по мнению сервера.
+  Future<Result<Staff>> me() => guard(() async => _parse(await _send('GET', '/cabinet/me'), _staff));
+
+  /// Сотрудники своей службы, а у админа — всех. В демонстрации — отказ с полем `demo`.
+  Future<Result<List<Staff>>> staff() => guard(
+        () async => _parse(
+          await _send('GET', '/cabinet/staff'),
+          (j) => [for (final s in j['items'] as List<dynamic>) _staff(s as Map<String, dynamic>)],
+        ),
+      );
+
+  /// Открыть доступ. Ответ — ушло ли письмо с приглашением.
+  Future<Result<bool>> invite({required String org, required String name, required String email}) => guard(
+        () async => _parse(
+          await _send('POST', '/cabinet/staff', org: org, body: {'email': email, 'name': name}),
+          (j) => j['mailed'] as bool,
+        ),
+      );
+
+  Future<Result<void>> removeStaff({required String org, required String email}) =>
+      guard(() => _send('POST', '/cabinet/staff/remove', org: org, body: {'email': email}));
+
+  static Staff _staff(Map<String, dynamic> j) {
+    final org = j['org'] as String?;
+    final email = j['email'] as String;
+    return Staff(
+      id: 'srv-$email',
+      orgId: org ?? 'eltolom',
+      name: j['name'] as String,
+      email: email,
+      invitedAt: _time(j['invitedAt']) ?? DateTime.now(),
+      lastLoginAt: _time(j['lastLoginAt']),
+      role: org == null ? Role.admin : Role.staff,
+    );
+  }
 
   Future<Result<void>> logout() => guard(() => _send('POST', '/cabinet/logout'));
 

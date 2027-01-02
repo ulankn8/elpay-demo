@@ -40,7 +40,7 @@ class SuccessPage extends StatelessWidget {
             SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(Brand.gutter, 40, Brand.gutter, 20),
+                padding: context.pagePadding(40, 20),
                 child: Column(
                   children: [
                     const Spacer(),

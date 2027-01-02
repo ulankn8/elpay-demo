@@ -66,7 +66,6 @@ class PayServer {
       apiBaseUrl: 'https://test.eltolom.local/api',
       useMockData: true,
       paymentsEnabled: true,
-      realAuthEnabled: false,
       requestTimeout: Duration(seconds: 5),
       verboseLogs: false,
     ),

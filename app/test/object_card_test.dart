@@ -20,10 +20,12 @@ void main() {
     required List<Bill> bills,
     PayObject object = homeObject,
     VoidCallback? onPay,
+    DateTime? now,
   }) =>
       pumpWidgetUnderTest(
         tester,
-        ObjectCard(object: object, bills: bills, onPay: onPay ?? () {}),
+        ObjectCard(
+            object: object, bills: bills, onPay: onPay ?? () {}, now: now ?? DateTime(2026, 3, 10)),
         scrollable: true,
       );
 

@@ -60,7 +60,7 @@ void main() {
     ('загрузка', () => FakeServer()..hold = Completer(), null),
     ('сервер не отвечает', () => FakeServer()..down = true, 'error'),
     ('службы нет на сервере', () => FakeServer()..status = 404, null),
-    ('нет входа', () => FakeServer()..session = null, null),
+    ('нет входа', () => FakeServer()..lapsed = true, null),
     ('чужой вход', () => FakeServer()..session = 'saima', null),
     ('не подключено', FakeServer.new, null),
     ('отказался', FakeServer.new, 'cancelled'),

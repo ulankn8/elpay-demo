@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/result.dart';
 import '../../core/tokens.dart';
 import '../data/models.dart';
 import '../state/admin_state.dart';
+import '../state/server_state.dart';
 import 'kit.dart';
 
 /// Вход: рабочая почта → код из письма. Регистрации нет — доступ выдаёт ElTolom.
@@ -18,6 +20,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _email = TextEditingController();
   final _code = TextEditingController();
   String? _emailError, _codeError;
+  /// Куда послан код; null — ещё не просили. Имя известно только в демо.
+  String? _sentTo;
   Staff? _who;
   bool _busy = false;
 
@@ -28,11 +32,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
-  void _send() {
-    final r = ref.read(adminStoreProvider).requestCode(_email.text);
+  Future<void> _send() async {
+    final info = ref.read(loginInfoProvider).value?.valueOrNull;
+    if (_busy || info == null) return;
+    final email = _email.text.trim();
+    final Result<Staff>? known = info.demoCode == null ? null : ref.read(adminStoreProvider).requestCode(email);
+    setState(() => _busy = true);
+    final f = known?.failureOrNull ?? (await ref.read(cabinetApiProvider)?.requestCode(email))?.failureOrNull;
+    if (!mounted) return;
     setState(() {
-      _emailError = r.failureOrNull?.message;
-      _who = r.valueOrNull;
+      _busy = false;
+      // Второй код попросили рано — первый ещё действует, поле для него не прячем.
+      if (f != null && _sentTo == email) {
+        _codeError = known?.failureOrNull?.message ?? loginFailureText(f);
+        return;
+      }
+      _emailError = f == null ? null : known?.failureOrNull?.message ?? loginFailureText(f);
+      _who = known?.valueOrNull;
+      _sentTo = f == null ? email : null;
       _codeError = null;
     });
   }
@@ -43,21 +60,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _codeError = r.failureOrNull?.message;
+      final f = r.failureOrNull;
+      _codeError = f == null ? null : loginFailureText(f);
+      if (f != null) _code.clear();
     });
     final s = r.valueOrNull;
     if (s != null) context.go(s.role == Role.admin ? '/adm/orgs' : '/svc/overview');
   }
 
-  void _demo(String email) {
+  Future<void> _demo(String email, String code) async {
     _email.text = email;
-    _send();
-    _code.text = '4815';
+    await _send();
+    if (mounted && _sentTo != null) _code.text = code;
   }
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width > 980;
+    final info = ref.watch(loginInfoProvider);
+    final demoCode = info.value?.valueOrNull?.demoCode;
+    final length = info.value?.valueOrNull?.codeLength ?? 6;
+    final wide = MediaQuery.sizeOf(context).width >= 520 + 80 + 440 + 64; // рядом помещаются оба столбца с полями
     final card = Container(
       width: 440,
       padding: const EdgeInsets.fromLTRB(32, 32, 32, 28),
@@ -85,12 +107,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 errorText: _emailError,
                 errorMaxLines: 3,
                 prefixIcon: const Icon(Icons.mail_outline_rounded, size: 18),
-                suffixIcon: _who != null ? const Icon(Icons.check_circle_rounded, color: Brand.primary, size: 20) : null,
+                suffixIcon: _sentTo != null ? const Icon(Icons.check_circle_rounded, color: Brand.primary, size: 20) : null,
               ),
               onChanged: (_) {
-                if (_who != null || _emailError != null) {
+                if (_sentTo != null || _emailError != null) {
                   setState(() {
-                    _who = null;
+                    _sentTo = _who = null;
                     _emailError = null;
                   });
                 }
@@ -99,9 +121,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
           ),
           const SizedBox(height: 14),
-          if (_who == null)
+          if (info.value case Fail())
+            Note(
+              tone: Tone.bad,
+              action: TextButton(onPressed: () => ref.invalidate(loginInfoProvider), child: const Text('Повторить')),
+              child: const Text('Сервер не отвечает'),
+            )
+          else if (_sentTo == null)
             FilledButton(
-              onPressed: _send,
+              onPressed: _busy || !info.hasValue ? null : _send,
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               child: const Text('Получить код'),
             )
@@ -109,21 +137,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             Note(
               tone: Tone.ok,
               icon: Icons.mark_email_read_outlined,
-              child: Text('Код отправлен на ${_who!.email}. ${_who!.name}${_who!.pending ? ', это ваш первый вход' : ''}.'),
+              child: Text(switch (_who) {
+                final who? => 'Код отправлен на ${who.email}. ${who.name}${who.pending ? ', это ваш первый вход' : ''}.',
+                null => 'Код отправлен на $_sentTo. Он действует 10 минут.',
+              }),
             ),
             const SizedBox(height: 14),
             Field2(
               label: 'Код из письма',
-              hint: 'В демо код всегда 4815',
+              hint: demoCode == null ? null : 'В демо код всегда $demoCode',
               child: TextField(
                 controller: _code,
                 autofocus: true, // код вводят сразу после «Получить код»
                 keyboardType: TextInputType.number,
-                maxLength: 4,
+                maxLength: length,
+                autofillHints: const [AutofillHints.oneTimeCode],
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 8),
-                decoration: InputDecoration(counterText: '', errorText: _codeError, hintText: '••••'),
+                decoration: InputDecoration(counterText: '', errorText: _codeError, errorMaxLines: 3, hintText: '•' * length),
                 onChanged: (v) {
-                  if (v.length == 4) _enter();
+                  if (v.length == length) _enter();
                 },
                 onSubmitted: (_) => _enter(),
               ),
@@ -134,23 +166,35 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               child: Text(_busy ? 'Входим…' : 'Войти в кабинет'),
             ),
+            const SizedBox(height: 6),
+            TextButton(onPressed: _busy ? null : _send, child: const Text('Отправить код ещё раз')),
           ],
           const SizedBox(height: 18),
           const Divider(),
           const SizedBox(height: 12),
-          const Text('Нет доступа? Напишите менеджеру ElTolom: Азамат Кадыров, a.kadyrov@eltolom.example', style: T.sub),
-          const SizedBox(height: 16),
-          const Text('ДЕМО-ВХОД', style: T.th),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ActionChip(label: const Text('Жыпар · Ошводоканал'), onPressed: () => _demo('jypar@oshvodokanal.kg')),
-              ActionChip(label: const Text('Нургуль · первый вход'), onPressed: () => _demo('nurgul@oshvodokanal.kg')),
-              ActionChip(label: const Text('Админ ElTolom'), onPressed: () => _demo('a.kadyrov@eltolom.example')),
-            ],
+          Text(
+            demoCode == null
+                ? 'Нет доступа? Попросите коллегу пригласить вас или напишите менеджеру ElTolom.'
+                : 'Нет доступа? Напишите менеджеру ElTolom: Азамат Кадыров, a.kadyrov@eltolom.example',
+            style: T.sub,
           ),
+          if (demoCode != null) ...[
+            const SizedBox(height: 16),
+            const Text('ДЕМО-ВХОД', style: T.th),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, email) in const [
+                  ('Жыпар · Ошводоканал', 'jypar@oshvodokanal.kg'),
+                  ('Нургуль · первый вход', 'nurgul@oshvodokanal.kg'),
+                  ('Админ ElTolom', 'a.kadyrov@eltolom.example'),
+                ])
+                  ActionChip(label: Text(label), onPressed: () => _demo(email, demoCode)),
+              ],
+            ),
+          ],
         ],
       ),
     );

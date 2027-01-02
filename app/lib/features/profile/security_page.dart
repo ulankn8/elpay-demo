@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/device_auth.dart';
+import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
@@ -22,7 +23,7 @@ class SecurityPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             AppCard(
               child: Column(
@@ -176,7 +177,7 @@ class DevicesPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Tip(s.devicesLead),
             const SizedBox(height: 16),
@@ -195,8 +196,9 @@ class DevicesPage extends ConsumerWidget {
                       ),
                       title: s.tr(list[i].title),
                       subtitle: '${s.tr(list[i].place)} · ${s.tr(list[i].lastSeen)}',
+                      badge: list[i].current ? AppChip(s.thisDevice, tone: ChipTone.ok) : null,
                       trailing: list[i].current
-                          ? AppChip(s.thisDevice, tone: ChipTone.ok)
+                          ? null
                           : TextButton(
                               onPressed: () {
                                 ref.read(devicesProvider.notifier).revoke(list[i].id);
@@ -214,8 +216,11 @@ class DevicesPage extends ConsumerWidget {
               onPressed: () async {
                 final ok = await confirmDialog(context, s.logoutAll, s.logoutAll);
                 if (ok != true) return;
-                ref.read(devicesProvider.notifier).revokeOthers();
-                if (context.mounted) showAppSnack(context, s.logoutAllDone);
+                final failure = (await ref.read(authRepoProvider).signOutOthers()).failureOrNull;
+                if (failure == null) ref.read(devicesProvider.notifier).revokeOthers();
+                if (context.mounted) {
+                  showAppSnack(context, failure == null ? s.logoutAllDone : failureTitle(s, failure));
+                }
               },
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: Text(s.logoutAll),

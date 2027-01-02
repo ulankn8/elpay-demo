@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/failure.dart';
 import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
 import '../../core/net/connectivity.dart';
@@ -32,7 +33,7 @@ class ProfilePage extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.profileTitle, style: context.t.displaySmall),
             const SizedBox(height: 16),
@@ -54,7 +55,8 @@ class ProfilePage extends ConsumerWidget {
                             fontSize: 26, fontWeight: FontWeight.w700, color: Brand.onPrimary)),
                   ),
                   const SizedBox(height: 12),
-                  Text(session?.name ?? '', style: context.t.headlineSmall),
+                  Text(session?.name ?? '',
+                      textAlign: TextAlign.center, style: context.t.headlineSmall),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -270,6 +272,13 @@ class ProfilePage extends ConsumerWidget {
     final s = S.of(context);
     final ok = await confirmDialog(context, s.deleteAccountLead, s.deleteAccount);
     if (ok != true) return;
+    // Сначала сервер: без него аккаунт не удалён, и говорить «удалено» нельзя.
+    final failure = (await ref.read(authRepoProvider).deleteAccount()).failureOrNull;
+    if (!context.mounted) return;
+    if (failure != null && failure.kind != FailureKind.auth) {
+      showAppSnack(context, failureTitle(s, failure));
+      return;
+    }
     // Онбординг снимается до выхода: сам выход чистит хранилища целиком.
     await ref.read(signOutEverywhereProvider)();
     if (!context.mounted) return;

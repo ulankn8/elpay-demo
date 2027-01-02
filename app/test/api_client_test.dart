@@ -27,7 +27,6 @@ void main() {
         apiBaseUrl: 'https://test.eltolom.local/v1',
         useMockData: false,
         paymentsEnabled: false,
-        realAuthEnabled: false,
         requestTimeout: timeout,
         verboseLogs: false,
       );
@@ -42,7 +41,6 @@ void main() {
             apiBaseUrl: base,
             useMockData: true,
             paymentsEnabled: true,
-            realAuthEnabled: false,
             requestTimeout: const Duration(seconds: 1),
             verboseLogs: false,
           ),

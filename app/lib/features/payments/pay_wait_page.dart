@@ -210,7 +210,7 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 4, Brand.gutter, 28),
+          padding: context.pagePadding(4, 28),
           children: [
             Center(child: FittedBox(fit: BoxFit.scaleDown, child: Amount(som(amount), size: 34))),
             const SizedBox(height: 16),
@@ -271,14 +271,21 @@ class _PayWaitPageState extends ConsumerState<PayWaitPage> {
           ),
       ] else ...[
         SectionTitle(s.payPickBank),
-        for (final bank in order.banks)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: FilledButton(
-              onPressed: () => _open(bank.url),
-              child: Text(bank.title, textAlign: TextAlign.center),
-            ),
+        AppCard(
+          child: Column(
+            children: [
+              for (final (i, bank) in order.banks.indexed) ...[
+                if (i > 0) const RowDivider(),
+                AppRow(
+                  leading: CatTile('paid', Icons.account_balance_rounded, soft: true),
+                  title: bank.title,
+                  chevron: true,
+                  onTap: () => _open(bank.url),
+                ),
+              ],
+            ],
           ),
+        ),
       ],
       const SizedBox(height: 18),
       _Waiting(title: s.payWaiting, lead: s.payWaitingLead, offline: _offline),

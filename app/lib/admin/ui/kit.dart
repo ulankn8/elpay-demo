@@ -874,6 +874,11 @@ class SheetFrame extends StatelessWidget {
   );
 }
 
+/// Чем кончилось приглашение: доступ открыт в любом случае, письмо могло не уйти.
+void toastInvited(BuildContext context, bool mailed, String to) => mailed
+    ? toast(context, 'Приглашение отправлено на $to')
+    : toast(context, 'Доступ открыт, но письмо не ушло. Сообщите сотруднику сами: $to', bad: true);
+
 void toast(BuildContext context, String text, {bool bad = false}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

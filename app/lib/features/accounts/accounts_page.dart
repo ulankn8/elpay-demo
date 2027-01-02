@@ -48,7 +48,7 @@ class AccountsPage extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () => ref.read(accountsProvider.notifier).sync(),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 92),
+            padding: context.pagePadding(8, 92),
             children: [
               if (!online) ...[
                 OfflineBanner(onRetry: () => ref.invalidate(accountsProvider)),
@@ -64,7 +64,7 @@ class AccountsPage extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Text(
                   s.syncedAt('${s.dayMonthText(lastSync)}, ${_hhmm(lastSync)}'),
-                  style: context.t.labelSmall?.copyWith(color: context.c.muted2),
+                  style: context.t.labelSmall?.copyWith(color: context.c.muted),
                 ),
               ],
               if (hint) ...[
@@ -201,7 +201,7 @@ class _AccountRow extends ConsumerWidget {
                       style: context.t.titleMedium),
                   const SizedBox(height: 2),
                   Text('${account.accountNo} · ${s.tr(account.subtitle)}',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.t.bodySmall),
                   const SizedBox(height: 8),

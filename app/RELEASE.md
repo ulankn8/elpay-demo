@@ -37,8 +37,7 @@ cd app
 flutter build appbundle --release \
   --dart-define=API_BASE_URL="$API_BASE_URL" \
   --dart-define=USE_MOCK=false \
-  --dart-define=PAYMENTS_ENABLED=true \
-  --dart-define=REAL_AUTH_ENABLED=true
+  --dart-define=PAYMENTS_ENABLED=true
 # → build/app/outputs/bundle/release/app-release.aab  (в Google Play)
 
 flutter build apk --release          # APK для установки напрямую на телефон
@@ -92,7 +91,7 @@ flutter build ipa --release ...      # iOS, только на Mac с Xcode
 | Иконка 512×512 (Play) и 1024×1024 (App Store) | `python3 tool/make_icons.py` уже кладёт 1024 в `ios/Runner/Assets.xcassets/AppIcon.appiconset/`; 512 — `web/icons/Icon-512.png` |
 | Скриншоты | сделать на телефоне в демо-режиме: главная, оплата, история, QR |
 | Анкета «Безопасность данных» (Play) и «Privacy Nutrition Label» (Apple) | таблица ниже |
-| Тестовый аккаунт для проверяющих | в демо: любой номер, код 4815; в бою — выделенный номер с постоянным кодом |
+| Тестовый аккаунт для проверяющих | в демо: любой номер, код 4815; в бою — выделенный номер с постоянным кодом (на сервере этого ещё нет) |
 | Возрастной рейтинг | финансовое приложение, без пользовательского контента |
 
 ### Безопасность данных — ответы для анкет

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/format.dart';
@@ -27,9 +28,14 @@ class TicketsPage extends ConsumerWidget {
                 icon: Icons.confirmation_number_outlined,
                 title: s.ticketsEmpty,
                 lead: s.marketLead,
+                action: FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size(200, 52)),
+                  onPressed: () => context.push('/market'),
+                  child: Text(s.marketTitle),
+                ),
               )
             : ListView(
-                padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+                padding: context.pagePadding(8, 28),
                 children: [
                   for (final t in list)
                     Padding(

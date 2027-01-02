@@ -315,7 +315,10 @@ class _PinPadState extends State<PinPad> {
                 ? null
                 : Text(widget.error!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Brand.danger)),
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.error)),
           ),
         ),
         for (final row in const [

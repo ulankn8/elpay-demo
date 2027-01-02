@@ -9,7 +9,6 @@ void main() {
         apiBaseUrl: url,
         useMockData: mock,
         paymentsEnabled: payments,
-        realAuthEnabled: false,
         requestTimeout: const Duration(seconds: 1),
         verboseLogs: false,
       );

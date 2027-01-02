@@ -29,7 +29,7 @@ class NotFoundPage extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 24),
+          padding: context.pagePadding(8, 24),
           children: [
             AppCard(
               child: EmptyState(
@@ -43,7 +43,7 @@ class NotFoundPage extends StatelessWidget {
               Text(
                 location,
                 textAlign: TextAlign.center,
-                style: context.t.labelSmall?.copyWith(color: c.muted2),
+                style: context.t.labelSmall?.copyWith(color: c.muted),
               ),
             ],
             const SizedBox(height: 20),

@@ -76,17 +76,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 28),
+          padding: context.pagePadding(8, 28),
           children: [
             Text(s.reportsTitle, style: context.t.displaySmall),
             const SizedBox(height: 16),
-            _Segmented(
-              left: s.periodMonth,
-              right: s.periodYear,
-              rightSelected: _year,
+            AppSegmented<bool>(
+              items: [(false, s.periodMonth, null), (true, s.periodYear, null)],
+              value: _year,
               onChanged: (v) => setState(() {
                 _year = v;
-                _anchor = DateTime.now();
+                _anchor = _now;
               }),
             ),
             const SizedBox(height: 16),
@@ -199,62 +198,6 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   }
 }
 
-class _Segmented extends StatelessWidget {
-  const _Segmented({
-    required this.left,
-    required this.right,
-    required this.rightSelected,
-    required this.onChanged,
-  });
-  final String left, right;
-  final bool rightSelected;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    Widget item(String text, bool selected, VoidCallback onTap) => Expanded(
-          child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? Theme.of(context).colorScheme.surface : Colors.transparent,
-                borderRadius: BorderRadius.circular(11),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                            color: Brand.ink.withValues(alpha: .08),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2))
-                      ]
-                    : null,
-              ),
-              child: Text(text,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? Theme.of(context).colorScheme.onSurface : c.muted,
-                  )),
-            ),
-          ),
-        );
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        children: [
-          item(left, !rightSelected, () => onChanged(false)),
-          item(right, rightSelected, () => onChanged(true)),
-        ],
-      ),
-    );
-  }
-}
-
 class _PeriodBar extends StatelessWidget {
   const _PeriodBar({required this.title, required this.onPrev, this.onNext});
   final String title;
@@ -266,16 +209,22 @@ class _PeriodBar extends StatelessWidget {
         children: [
           IconButton(
             onPressed: onPrev,
+            tooltip: S.of(context).periodPrev,
             icon: const Icon(Icons.chevron_left_rounded),
-            style: IconButton.styleFrom(backgroundColor: context.c.soft),
+            style: IconButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                disabledBackgroundColor: Colors.transparent),
           ),
           Expanded(
             child: Text(title, textAlign: TextAlign.center, style: context.t.titleLarge),
           ),
           IconButton(
             onPressed: onNext,
+            tooltip: S.of(context).periodNext,
             icon: const Icon(Icons.chevron_right_rounded),
-            style: IconButton.styleFrom(backgroundColor: context.c.soft),
+            style: IconButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                disabledBackgroundColor: Colors.transparent),
           ),
         ],
       );
@@ -404,7 +353,7 @@ class _CatBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             child: Stack(
               children: [
-                Container(height: 8, color: context.c.soft2),
+                Container(height: 8, color: context.c.line2),
                 FractionallySizedBox(
                   widthFactor: share.clamp(.02, 1),
                   child: Container(

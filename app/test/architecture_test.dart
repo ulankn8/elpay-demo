@@ -14,14 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// замена `apiProvider` на них не влияла. Импорты сняты, каталог приходит
 /// из `CatalogRepository` — список известных нарушений убран, и вернуть
 /// такой импорт теперь нельзя: тест упадёт в ту же минуту.
-///
-/// Одно правило всё ещё ослаблено списком ([knownRepoImports]) — экраны
-/// входа. Это РАТЧЕТ: новое нарушение тест заваливает, а снятие старого
-/// проходит молча.
 void main() {
-  /// Экраны, которые ещё видят репозиторий напрямую, а не через провайдер.
-  const knownRepoImports = {'lib/features/auth/otp_page.dart', 'lib/features/auth/login_page.dart'};
-
   /// Что из lib/data экрану видеть МОЖНО.
   ///
   /// Модели и демо-реестр — данные, а не реализация. `connect_rules.dart`
@@ -168,7 +161,7 @@ void main() {
         })
         .map((e) => e.key);
 
-    expect(repos.toSet().difference(knownRepoImports), isEmpty, reason: 'репозиторий берут через провайдер: экран о реализации не знает');
+    expect(repos, isEmpty, reason: 'репозиторий берут через провайдер: экран о реализации не знает');
   });
 
   test('Ни один экран не импортирует data/api напрямую', () {

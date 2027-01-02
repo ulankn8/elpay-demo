@@ -66,6 +66,13 @@ abstract class S {
   String get otpResend;
   String get otpChecking;
   String get otpWrong;
+  String get otpWrongReal;
+  String get otpOld;
+  String otpWait(int minutes);
+  String get otpNotSent;
+  String get contactTaken;
+  String get loginClosed;
+  String get nameError;
   String get otpOk;
 
   // Знакомство
@@ -185,6 +192,8 @@ abstract class S {
   String get reportsTitle;
   String get periodMonth;
   String get periodYear;
+  String get periodPrev;
+  String get periodNext;
   String get spentTotal;
   String get byCategory;
   String get byObject;
@@ -306,6 +315,8 @@ abstract class S {
   String get ticketsEmpty;
   String get buyTicket;
   String get ticketCount;
+  String get ticketLess;
+  String get ticketMore;
   String get ticketBought;
   String get showQr;
   String get ticketUsed;
@@ -608,6 +619,13 @@ class SRu implements S {
   @override String get otpResend => 'Отправить код ещё раз';
   @override String get otpChecking => 'Проверяем код…';
   @override String get otpWrong => 'Неверный код. В демо это 4815';
+  @override String get otpWrongReal => 'Неверный код';
+  @override String get otpOld => 'Код устарел. Запросите новый';
+  @override String otpWait(int minutes) => 'Слишком часто. Попробуйте через $minutes мин';
+  @override String get otpNotSent => 'Не удалось отправить код. Попробуйте позже';
+  @override String get contactTaken => 'Этот номер уже у другого профиля';
+  @override String get loginClosed => 'Вход временно закрыт. Попробуйте позже';
+  @override String get nameError => 'Напишите, как к вам обращаться';
   @override String get otpOk => 'Код подтверждён';
 
   @override String get setupTitle => 'Давайте познакомимся';
@@ -726,6 +744,8 @@ class SRu implements S {
   @override String get reportsTitle => 'Отчёты';
   @override String get periodMonth => 'Месяц';
   @override String get periodYear => 'Год';
+  @override String get periodPrev => 'Предыдущий период';
+  @override String get periodNext => 'Следующий период';
   @override String get spentTotal => 'Потрачено';
   @override String get byCategory => 'По категориям';
   @override String get byObject => 'По объектам';
@@ -869,6 +889,8 @@ class SRu implements S {
   @override String get ticketsEmpty => 'Билетов пока нет';
   @override String get buyTicket => 'Купить билет';
   @override String get ticketCount => 'Сколько билетов';
+  @override String get ticketLess => 'Меньше билетов';
+  @override String get ticketMore => 'Больше билетов';
   @override String get ticketBought => 'Билет куплен';
   @override String get showQr => 'Показать QR на входе';
   @override String get ticketUsed => 'Билет использован';
@@ -1156,6 +1178,13 @@ class SKy implements S {
   @override String get otpResend => 'Кодду кайра жөнөтүү';
   @override String get otpChecking => 'Кодду текшерип жатабыз…';
   @override String get otpWrong => 'Код туура эмес. Демодо бул 4815';
+  @override String get otpWrongReal => 'Код туура эмес';
+  @override String get otpOld => 'Коддун мөөнөтү бүттү. Жаңысын сураңыз';
+  @override String otpWait(int minutes) => 'Өтө тез-тез. $minutes мүнөттөн кийин аракет кылыңыз';
+  @override String get otpNotSent => 'Код жөнөтүлгөн жок. Кийинчерээк аракет кылыңыз';
+  @override String get contactTaken => 'Бул номер башка профилде бар';
+  @override String get loginClosed => 'Кирүү убактылуу жабык. Кийинчерээк аракет кылыңыз';
+  @override String get nameError => 'Атыңызды жазыңыз';
   @override String get otpOk => 'Код ырасталды';
 
   @override String get setupTitle => 'Таанышып алалы';
@@ -1272,6 +1301,8 @@ class SKy implements S {
   @override String get reportsTitle => 'Отчёттор';
   @override String get periodMonth => 'Ай';
   @override String get periodYear => 'Жыл';
+  @override String get periodPrev => 'Мурунку мезгил';
+  @override String get periodNext => 'Кийинки мезгил';
   @override String get spentTotal => 'Сарпталды';
   @override String get byCategory => 'Категориялар боюнча';
   @override String get byObject => 'Объекттер боюнча';
@@ -1414,6 +1445,8 @@ class SKy implements S {
   @override String get ticketsEmpty => 'Азырынча билет жок';
   @override String get buyTicket => 'Билет сатып алуу';
   @override String get ticketCount => 'Канча билет';
+  @override String get ticketLess => 'Билетти азайтуу';
+  @override String get ticketMore => 'Билетти көбөйтүү';
   @override String get ticketBought => 'Билет сатып алынды';
   @override String get showQr => 'Кирүүдө QR көрсөтүү';
   @override String get ticketUsed => 'Билет колдонулду';

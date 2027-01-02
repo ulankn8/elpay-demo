@@ -26,7 +26,7 @@ class AddressesPage extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Brand.gutter, 8, Brand.gutter, 92),
+          padding: context.pagePadding(8, 92),
           children: [
             Tip(s.addressesLead),
             const SizedBox(height: 16),
@@ -43,7 +43,8 @@ class AddressesPage extends ConsumerWidget {
                         title: list[i].title,
                         subtitle: list[i].address,
                         trailing: IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 19),
+                          tooltip: s.otpChange,
+                          icon: const Icon(Icons.edit_outlined, size: 20),
                           onPressed: () => _edit(context, ref, list[i]),
                         ),
                       ),
@@ -116,7 +117,8 @@ class AddressesPage extends ConsumerWidget {
                       ref.read(addressesProvider.notifier).remove(item.id);
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
-                    style: TextButton.styleFrom(foregroundColor: Brand.danger),
+                    style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error),
                     child: Text(s.removeWord),
                   ),
                 ],

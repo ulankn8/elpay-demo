@@ -135,7 +135,7 @@ class _QrPageState extends ConsumerState<QrPage> {
                 ),
                 const Spacer(),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(Brand.gutter, 0, Brand.gutter, 20),
+                  padding: context.pagePadding(0, 20),
                   child: Column(
                     children: [
                       if (camera == null) ...[
@@ -177,7 +177,7 @@ class _CameraError extends StatelessWidget {
         child: Align(
           alignment: const Alignment(0, -.75),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Brand.gutter, 100, Brand.gutter, 0),
+            padding: context.pagePadding(100, 0),
             child: Tip(text, icon: Icons.no_photography_outlined, tone: ChipTone.warn),
           ),
         ),
