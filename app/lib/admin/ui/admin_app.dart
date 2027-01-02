@@ -130,13 +130,16 @@ class AdminApp extends ConsumerWidget {
   const AdminApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    title: 'Кабинет служб ElTolom',
-    debugShowCheckedModeBanner: false,
-    theme: adminTheme(),
-    locale: const Locale('ru'),
-    supportedLocales: const [Locale('ru')],
-    localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-    routerConfig: ref.watch(routerProvider),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(loginCheckProvider);
+    return MaterialApp.router(
+      title: 'Кабинет служб ElTolom',
+      debugShowCheckedModeBanner: false,
+      theme: adminTheme(),
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('ru')],
+      localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
 }

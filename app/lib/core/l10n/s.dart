@@ -66,6 +66,13 @@ abstract class S {
   String get otpResend;
   String get otpChecking;
   String get otpWrong;
+  String get otpWrongReal;
+  String get otpOld;
+  String otpWait(int minutes);
+  String get otpNotSent;
+  String get contactTaken;
+  String get loginClosed;
+  String get nameError;
   String get otpOk;
 
   // Знакомство
@@ -612,6 +619,13 @@ class SRu implements S {
   @override String get otpResend => 'Отправить код ещё раз';
   @override String get otpChecking => 'Проверяем код…';
   @override String get otpWrong => 'Неверный код. В демо это 4815';
+  @override String get otpWrongReal => 'Неверный код';
+  @override String get otpOld => 'Код устарел. Запросите новый';
+  @override String otpWait(int minutes) => 'Слишком часто. Попробуйте через $minutes мин';
+  @override String get otpNotSent => 'Не удалось отправить код. Попробуйте позже';
+  @override String get contactTaken => 'Этот номер уже у другого профиля';
+  @override String get loginClosed => 'Вход временно закрыт. Попробуйте позже';
+  @override String get nameError => 'Напишите, как к вам обращаться';
   @override String get otpOk => 'Код подтверждён';
 
   @override String get setupTitle => 'Давайте познакомимся';
@@ -1164,6 +1178,13 @@ class SKy implements S {
   @override String get otpResend => 'Кодду кайра жөнөтүү';
   @override String get otpChecking => 'Кодду текшерип жатабыз…';
   @override String get otpWrong => 'Код туура эмес. Демодо бул 4815';
+  @override String get otpWrongReal => 'Код туура эмес';
+  @override String get otpOld => 'Коддун мөөнөтү бүттү. Жаңысын сураңыз';
+  @override String otpWait(int minutes) => 'Өтө тез-тез. $minutes мүнөттөн кийин аракет кылыңыз';
+  @override String get otpNotSent => 'Код жөнөтүлгөн жок. Кийинчерээк аракет кылыңыз';
+  @override String get contactTaken => 'Бул номер башка профилде бар';
+  @override String get loginClosed => 'Кирүү убактылуу жабык. Кийинчерээк аракет кылыңыз';
+  @override String get nameError => 'Атыңызды жазыңыз';
   @override String get otpOk => 'Код ырасталды';
 
   @override String get setupTitle => 'Таанышып алалы';

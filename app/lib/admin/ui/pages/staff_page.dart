@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/tokens.dart';
@@ -44,15 +44,17 @@ class StaffPage extends ConsumerWidget {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
             FilledButton(
               onPressed: () async {
-                final r = await ref.read(actionsProvider).run((s) => s.invite(orgId: org.id, name: name.text, email: email.text));
+                final r = await ref.read(actionsProvider).invite(orgId: org.id, name: name.text, email: email.text);
+                if (!ctx.mounted) return;
                 if (r.isFail) {
                   return set(() {
                     err = r.failureOrNull!.message;
                     errField = r.failureOrNull!.field;
                   });
                 }
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (context.mounted) toast(context, 'Приглашение отправлено на ${r.valueOrNull!.email}');
+                Navigator.pop(ctx);
+                if (!context.mounted) return;
+                toastInvited(context, r.valueOrNull!, email.text.trim().toLowerCase());
               },
               child: const Text('Пригласить'),
             ),
@@ -77,12 +79,13 @@ class StaffPage extends ConsumerWidget {
           child: Text('Все сотрудники службы видят абонентов и платежи, загружают файлы и делают рассылки. Пригласить и закрыть доступ может любой из вас.'),
         ),
         const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
+        // Уже 1440 таблица рядом с памяткой прятала бы «Закрыть доступ» за край.
+        Split(
+          breakpoint: 1440,
+          [
+            Part(
               flex: 5,
-              child: Panel(
+              Panel(
                 padding: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,7 +134,7 @@ class StaffPage extends ConsumerWidget {
                                     child: const Chip2('Ждёт первого входа', tone: Tone.warn),
                                   )
                                 : Text(
-                                    '${dt(st.lastLoginAt!)} · ${st.device}',
+                                    [dt(st.lastLoginAt!), if (st.device.isNotEmpty) st.device].join(' · '),
                                     style: T.td.copyWith(color: Brand.muted),
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -147,7 +150,7 @@ class StaffPage extends ConsumerWidget {
                                         danger: true,
                                       );
                                       if (!ok) return;
-                                      final r = await ref.read(actionsProvider).run((x) => x.removeStaff(st.id));
+                                      final r = await ref.read(actionsProvider).removeStaff(st);
                                       if (context.mounted) toast(context, r.isOk ? 'Доступ закрыт' : r.failureOrNull!.message, bad: r.isFail);
                                     },
                                     style: TextButton.styleFrom(foregroundColor: Brand.danger),
@@ -160,10 +163,9 @@ class StaffPage extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            const Expanded(
+            const Part(
               flex: 2,
-              child: Panel(
+              Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -220,7 +220,7 @@ class AdminStore {
   /// Возвращает демо к исходным цифрам: всё, что загрузили и поменяли,
   /// стирается, часы снова идут с 14 октября 12:00. Кто вошёл — остаётся.
   Future<void> resetDemo() async {
-    final who = _session?.id;
+    final who = _session;
     for (final k in AdminKeys.userData) {
       await store.remove(k);
     }
@@ -237,7 +237,7 @@ class AdminStore {
     _extraPayments.clear();
     _templates.clear();
     _load();
-    _session = who == null ? null : _staff[who];
+    _session = who == null ? null : _staff.putIfAbsent(who.id, () => who);
     await _touch();
   }
 
@@ -282,6 +282,15 @@ class AdminStore {
     if (code.trim() != demoCode) {
       return const Fail(AppFailure(FailureKind.validation, message: 'Код не подошёл — проверьте письмо', field: 'code'));
     }
+    return Ok(await enter(s));
+  }
+
+  /// Открыть кабинет тому, кого уже проверили: кодом демо или сервером.
+  Future<Staff> enter(Staff who) async {
+    final known = staffByEmail(who.email);
+    // В демонстрации имён сервер не знает, они здесь, в примерах.
+    final s = who.name.isEmpty && known != null ? known : who;
+    if (known != null) _staff.remove(known.id);
     final signed = s.copyWith(lastLoginAt: now(), device: 'Браузер');
     _staff[s.id] = signed;
     _session = signed;
@@ -289,7 +298,17 @@ class AdminStore {
     await _save(AdminKeys.session, {'id': s.id});
     await _log(s.pending ? 'Первый вход в кабинет' : 'Вход в кабинет', orgId: s.orgId);
     await _touch();
-    return Ok(signed);
+    return signed;
+  }
+
+  /// Сотрудники с сервера вместо примеров. Админа в этом списке нет, а он вошёл.
+  Future<void> replaceStaff(List<Staff> all) async {
+    _staff
+      ..clear()
+      ..addAll({for (final s in all) s.id: s});
+    if (_session case final me?) _staff.putIfAbsent(me.id, () => me);
+    await _saveStaff();
+    await _touch();
   }
 
   Future<void> signOut() async {

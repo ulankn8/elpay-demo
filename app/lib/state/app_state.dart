@@ -502,6 +502,20 @@ Future<bool> handleAuthFailure(Ref ref, AppFailure? failure) async {
   return true;
 }
 
+/// При запуске спросить сервер, жив ли вход. Его могли закрыть с другого
+/// устройства, а у входа прежних сборок по общему коду токена и вовсе нет.
+/// Нет связи — человек остаётся в приложении.
+final sessionCheckProvider = Provider<void>((ref) {
+  Future.microtask(() async {
+    if (!ref.mounted) return;
+    final session = ref.read(sessionProvider);
+    if (session == null) return;
+    final failure = (await ref.read(authRepoProvider).check()).failureOrNull;
+    // Пока спрашивали, могли выйти и войти заново: ответ был не о новом входе.
+    if (ref.mounted && ref.read(sessionProvider)?.id == session.id) await handleAuthFailure(ref, failure);
+  });
+});
+
 /// Выход для экранов: [signOutEverywhere] принимает `Ref`, а у экрана
 /// `WidgetRef` — разные типы, поэтому экран зовёт выход через этот провайдер.
 final signOutEverywhereProvider = Provider<Future<void> Function()>((ref) => () => signOutEverywhere(ref));
@@ -509,6 +523,7 @@ final signOutEverywhereProvider = Provider<Future<void> Function()>((ref) => () 
 Future<void> signOutEverywhere(Ref ref) async {
   // Первым — пока сессия жива: сервер должен перестать слать сюда push.
   await ref.read(pushRegistrarProvider).unregister();
+  await ref.read(authRepoProvider).signOut();
   final prefs = ref.read(prefsProvider);
   await prefs.setSession(null);
   await prefs.setPin(null);

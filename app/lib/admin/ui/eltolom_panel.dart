@@ -202,7 +202,6 @@ class _EltolomPanelState extends ConsumerState<EltolomPanel> {
   Widget _failure(AppFailure f, {required bool retrying}) {
     final retry = OutlinedButton(onPressed: retrying ? null : _reload, child: Text(retrying ? 'Проверяем…' : 'Повторить'));
     if (f.kind == FailureKind.auth) {
-      final refusal = ref.read(serverSessionProvider).refusal;
       return _block(
         Icons.lock_outline_rounded,
         'Войдите ещё раз',
@@ -210,8 +209,6 @@ class _EltolomPanelState extends ConsumerState<EltolomPanel> {
         // выйти или войти от другой службы.
         text: f.code == '403'
             ? 'В этом браузере вошли от другой службы, поэтому настройки службы «${widget.org.name}» закрыты.'
-            : refusal.isNotEmpty
-            ? 'Сервер не принял вход: $refusal'
             : 'Приём оплаты настраивают после входа, а он закончился или не дошёл до сервера.',
         children: [FilledButton(onPressed: _signInAgain, child: const Text('Войти ещё раз'))],
       );

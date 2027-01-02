@@ -51,6 +51,24 @@ class FakeServer {
   /// Кто вошёл: id службы, 'admin' или null.
   String? session;
 
+  /// Общий код демонстрации; null — вход настоящий, подходит [mailed].
+  String? demoCode = '4815';
+
+  /// Код, который «пришёл письмом».
+  String mailed = '204816';
+
+  /// Кому открыт кабинет в настоящем режиме: почта → (служба, имя). Служба null — админ.
+  final staff = <String, (String?, String)>{};
+  bool mailWorks = true;
+
+  /// Приглашены, но ещё не входили: им письмо можно послать снова.
+  final waiting = <String>{};
+
+  /// Вход закончился уже после запуска: первую проверку он прошёл.
+  bool lapsed = false;
+
+  String? _email;
+
   /// Связи нет вообще / сервер отвечает этим кодом на всё.
   bool down = false;
   int? status;
@@ -70,24 +88,51 @@ class FakeServer {
     await hold?.future;
     if (down) throw http.ClientException('нет связи');
     if (status case final code?) return http.Response('<html>', code);
+    if (r.url.path == '/api/auth') return _json({'demoCode': demoCode, 'methods': <String>[], 'codeLength': (demoCode ?? mailed).length});
     final path = r.url.path.replaceFirst('/api/cabinet/', '');
-    if (path == 'login') {
-      final email = (jsonDecode(r.body) as Map<String, dynamic>)['email'] as String;
-      session = switch (email.split('@').last) {
-        'oshvodokanal.kg' => 'ovk',
-        'gimnaziya5.kg' => 'sch5',
-        'eltolom.example' => 'admin',
-        _ => null,
-      };
-      return session == null ? _json({'field': 'email', 'message': 'Этой почты нет в списке'}, 400) : _json({'org': session, 'admin': session == 'admin'});
+    final body = r.method == 'POST' && r.body.isNotEmpty ? jsonDecode(r.body) as Map<String, dynamic> : const <String, dynamic>{};
+    if (path == 'code' || path == 'login') {
+      final email = body['email'] as String;
+      final org = demoCode == null
+          ? (staff.containsKey(email) ? staff[email]!.$1 ?? 'admin' : null)
+          : switch (email.split('@').last) {
+              'oshvodokanal.kg' => 'ovk',
+              'gimnaziya5.kg' => 'sch5',
+              'eltolom.example' => 'admin',
+              _ => null,
+            };
+      if (org == null) return _json({'field': 'email', 'message': 'У этой почты нет доступа к кабинету'}, 400);
+      if (path == 'code') return _json({});
+      if (body['code'] != (demoCode ?? mailed)) return _json({'field': 'code', 'message': 'Код не подошёл'}, 400);
+      session = org;
+      _email = email;
+      return _json(_card(email, org));
     }
     if (path == 'logout') {
       session = null;
       return _json({});
     }
+    if (path == 'me' && lapsed) return _json(_card('', 'ovk'));
     if (session == null) return _json({'message': 'нужен вход'}, 401);
+    if (path == 'me') return _json(_card(_email ?? '', session!));
+    if (path.startsWith('staff') && demoCode != null) return _json({'field': 'demo', 'message': 'демонстрация'}, 409);
+    if (path == 'staff' && r.method == 'GET') {
+      return _json({
+        'items': [
+          for (final e in staff.entries)
+            if (e.value.$1 case final org? when session == 'admin' || session == org)
+              {'email': e.key, 'name': e.value.$2, 'org': org, 'invitedAt': '2027-01-02T05:00:00Z', 'lastLoginAt': waiting.contains(e.key) ? null : '2027-01-02T06:00:00Z'},
+        ],
+      });
+    }
     final org = r.url.queryParameters['org'];
     if (session != 'admin' && session != org) return _json({'message': 'чужая служба'}, 403);
+    if (path == 'staff') {
+      if (staff.containsKey(body['email']) && !waiting.contains(body['email'])) return _json({'field': 'email', 'message': 'У этой почты уже есть доступ'}, 409);
+      staff[body['email'] as String] = (org, body['name'] as String);
+      return _json({'email': body['email'], 'name': body['name'], 'org': org, 'mailed': mailWorks});
+    }
+    if (path == 'staff/remove') return _json(staff.remove(body['email']) == null ? {'message': 'нет'} : {});
     return switch (path) {
       'eltolom' => _json(link),
       'eltolom/connect' => _json({'url': 'https://eltolom.kg/connect?state=$org'}),
@@ -95,6 +140,9 @@ class FakeServer {
       _ => _json({'message': 'нет такого адреса'}, 404),
     };
   });
+
+  Map<String, Object?> _card(String email, String org) =>
+      {'email': email, 'name': staff[email]?.$2 ?? '', 'org': org == 'admin' ? null : org, 'admin': org == 'admin'};
 
   static http.Response _json(Object body, [int code = 200]) =>
       http.Response.bytes(utf8.encode(jsonEncode(body)), code, headers: {'content-type': 'application/json'});

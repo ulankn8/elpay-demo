@@ -51,6 +51,7 @@ dependencies:
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
   in_app_update: ^5.0.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

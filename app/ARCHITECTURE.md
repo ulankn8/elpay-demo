@@ -118,14 +118,14 @@ flutter build apk --dart-define=API_BASE_URL="$API_BASE_URL" \
 `AppConfig` (`lib/core/app_config.dart`) читает `--dart-define` и решает,
 какую реализацию отдаст `apiProvider`. Там же флаг `PAYMENTS_ENABLED` — он
 включает оплату через сервер (`README.md`, раздел «Оплата через банк») и от
-`USE_MOCK` не зависит, — и `REAL_AUTH_ENABLED` для боевого входа, когда
-появится его реализация.
+`USE_MOCK` не зависит. Вход флага не имеет: есть `API_BASE_URL` — входят через
+сервер (`server/README.md`, «Вход жителя»).
 
 ### Что ещё остаётся заглушкой
 
 | Что | Где | Чем заменить |
 |---|---|---|
-| Вход по SMS и Telegram | `data/auth_repository.dart` | реализация `AuthRepository` поверх своего OTP-сервиса |
+| Вход через Telegram | `data/auth_repository.dart` | бот, который подтверждает вход; телефон и почта уже через сервер |
 | Push | `core/push.dart`, `state/push.dart` | `FirebasePushService` вместо `NoPushService` (см. `RELEASE.md`) |
 
 Оба подставляются одной строкой в `lib/state/providers.dart` — экраны

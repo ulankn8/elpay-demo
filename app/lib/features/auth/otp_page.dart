@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/failure.dart';
+import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
+import '../../core/result.dart';
 import '../../core/tokens.dart';
-import '../../data/auth_repository.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 
@@ -29,6 +31,10 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   bool _ok = false;
   String? _error;
 
+  /// Код в демонстрации; null — вход настоящий, подсказывать нечего.
+  String? get _demoCode => ref.read(authInfoProvider).value?.valueOrNull?.demoCode;
+  int get _length => ref.read(authInfoProvider).value?.valueOrNull?.codeLength ?? 6;
+
   @override
   void initState() {
     super.initState();
@@ -41,7 +47,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     setState(() => _left = 59);
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return t.cancel();
-      setState(() => _left--);
+      if (_left > 0) setState(() => _left--);
       if (_left <= 0) t.cancel();
     });
   }
@@ -60,33 +66,44 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       _checking = true;
       _error = null;
     });
-    try {
-      final session = await ref.read(authRepoProvider).verifyCode(
-            method: widget.method,
-            destination: widget.destination,
-            code: code,
-          );
-      if (!mounted) return;
-      setState(() => _ok = true);
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      if (!mounted) return;
-      await ref.read(sessionProvider.notifier).signIn(session);
-      if (!mounted) return;
-      final prefs = ref.read(prefsProvider);
-      if (prefs.onboarded) {
-        context.go('/home');
-      } else {
-        context.go('/setup');
-      }
-    } on AuthException {
-      if (!mounted) return;
-      setState(() {
-        _error = S.of(context).otpWrong;
-        _checking = false;
-        _ctrl.clear();
-      });
-      HapticFeedback.heavyImpact();
+    final result = await ref.read(authRepoProvider).verify(
+          method: widget.method,
+          destination: widget.destination,
+          code: code,
+        );
+    if (!mounted) return;
+    switch (result) {
+      case Ok(value: final session):
+        setState(() => _ok = true);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        if (!mounted) return;
+        await ref.read(sessionProvider.notifier).signIn(session);
+        if (!mounted) return;
+        context.go(ref.read(prefsProvider).onboarded ? '/home' : '/setup');
+      case Fail(:final failure):
+        setState(() {
+          _error = authErrorText(S.of(context), failure, demo: _demoCode != null);
+          // Устаревший код ждать нечего: новый можно просить сразу.
+          if (failure.field == 'old') _left = 0;
+          _checking = false;
+          _ctrl.clear();
+        });
+        HapticFeedback.heavyImpact();
     }
+  }
+
+  Future<void> _resend() async {
+    setState(() => _error = null);
+    _startTimer();
+    final AppFailure? failure = (await ref
+            .read(authRepoProvider)
+            .sendCode(method: widget.method, destination: widget.destination))
+        .failureOrNull;
+    if (failure == null || !mounted) return;
+    setState(() {
+      _error = authErrorText(S.of(context), failure, demo: _demoCode != null);
+      _left = 0;
+    });
   }
 
   @override
@@ -94,6 +111,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     final s = S.of(context);
     final c = context.c;
     final value = _ctrl.text;
+    ref.watch(authInfoProvider);
+    final length = _length;
+    final demoCode = _demoCode;
     final sent = switch (widget.method) {
       AuthMethod.email => s.otpSentEmail(widget.destination),
       AuthMethod.telegram => '${s.byTelegram}: ${widget.destination}',
@@ -125,7 +145,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                   const SizedBox(height: 12),
                   Center(
                     child: SizedBox(
-                      width: 300,
+                      width: length > 4 ? 340 : 300,
                       child: Stack(
                         children: [
                           Opacity(
@@ -136,12 +156,12 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                               decoration: InputDecoration(labelText: s.otpTitle),
                               focusNode: _focus,
                               keyboardType: TextInputType.number,
-                              maxLength: 4,
+                              maxLength: length,
                               autofillHints: const [AutofillHints.oneTimeCode],
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                               onChanged: (v) {
                                 setState(() {});
-                                if (v.length == 4) _verify(v);
+                                if (v.length == length) _verify(v);
                               },
                             ),
                           ),
@@ -151,8 +171,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                             onTap: () => _focus.requestFocus(),
                             child: Row(
                               children: [
-                                for (var i = 0; i < 4; i++) ...[
-                                  if (i > 0) const SizedBox(width: 12),
+                                for (var i = 0; i < length; i++) ...[
+                                  if (i > 0) SizedBox(width: length > 4 ? 8 : 12),
                                   Expanded(
                                     child: _Cell(
                                       char: i < value.length ? value[i] : '',
@@ -176,22 +196,19 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                       ok: _ok,
                       error: _error,
                       left: _left,
-                      onResend: () {
-                        _startTimer();
-                        ref.read(authRepoProvider).requestCode(
-                            method: widget.method, destination: widget.destination);
-                      },
+                      onResend: _resend,
                     ),
                   ),
                 ],
               ),
             ),
-            Padding(
+            if (demoCode != null)
+             Padding(
               padding: context.pagePadding(0, 12),
               child: InkWell(
                 borderRadius: BorderRadius.circular(Brand.radiusRow),
                 onTap: () {
-                  _ctrl.text = MockAuthRepository.demoCode;
+                  _ctrl.text = demoCode;
                   setState(() {});
                   _verify(_ctrl.text);
                 },
@@ -300,10 +317,19 @@ class _Status extends StatelessWidget {
       );
     }
     if (error != null) {
-      return Text(error!,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600));
+      return Column(
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
+          ),
+          // Раньше после ошибки кнопка пропадала, и новый код было не попросить.
+          if (left <= 0) TextButton(onPressed: onResend, child: Text(s.otpResend)),
+        ],
+      );
     }
     if (left > 0) {
       return Text(s.otpResendIn('0:${left.toString().padLeft(2, '0')}'),

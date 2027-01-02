@@ -1,4 +1,4 @@
-"""База: подключения служб, начисления и платежи. Один файл SQLite, один процесс сервера."""
+"""База: подключения служб, начисления, платежи и вход. Один файл SQLite, один процесс сервера."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from sqlalchemy import (
     JSON,
     Connection,
     DateTime,
+    Index,
     LargeBinary,
     String,
     TypeDecorator,
@@ -128,6 +129,62 @@ class Payment(Base):
     paid_at: Mapped[datetime | None]
     decided_at: Mapped[datetime | None]  # когда узнали, что решила служба; сняла отметку – снова пусто
     bill_id: Mapped[int | None] = mapped_column(index=True)  # какое начисление оплачивают
+
+
+class Person(Base):
+    """Житель. Номер и почта подтверждены кодом. У гостей демонстрационного входа – нет, поэтому могут повторяться."""
+
+    __tablename__ = "people"
+    __table_args__ = (
+        Index("people_phone", "phone", unique=True, sqlite_where=text("not demo")),
+        Index("people_email", "email", unique=True, sqlite_where=text("not demo")),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(200))
+    telegram: Mapped[str | None] = mapped_column(String(100))
+    demo: Mapped[bool]
+    created_at: Mapped[datetime]
+
+
+class Member(Base):
+    """Сотрудник службы, которому открыт кабинет. Админы ElTolom – в APP_ADMINS."""
+
+    __tablename__ = "members"
+
+    email: Mapped[str] = mapped_column(String(200), primary_key=True)
+    org: Mapped[str] = mapped_column(String(20), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    invited_at: Mapped[datetime]
+    last_login_at: Mapped[datetime | None]
+
+
+class Login(Base):
+    """Открытый вход: жителя (person_id) или сотрудника (email). Сам токен не храним, только хеш."""
+
+    __tablename__ = "logins"
+
+    token: Mapped[str] = mapped_column(String(64), primary_key=True)
+    person_id: Mapped[int | None] = mapped_column(index=True)
+    email: Mapped[str | None] = mapped_column(String(200))
+    demo: Mapped[bool]
+    created_at: Mapped[datetime]
+    seen_at: Mapped[datetime]
+
+
+class Code(Base):
+    """Последний код, посланный на номер или почту, и сколько их уже послано за час."""
+
+    __tablename__ = "codes"
+
+    target: Mapped[str] = mapped_column(String(250), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64))
+    tries: Mapped[int]
+    sends: Mapped[int]
+    sent_at: Mapped[datetime]
+    hour_from: Mapped[datetime]
 
 
 def _pragmas(connection: Any, _: Any) -> None:

@@ -16,7 +16,8 @@ class SetupPage extends ConsumerStatefulWidget {
 
 class _SetupPageState extends ConsumerState<SetupPage> {
   late final TextEditingController _name;
-  final _address = TextEditingController(text: 'ул. Курманжан Датка, 212, кв. 14');
+  final _address = TextEditingController();
+  String? _nameError;
   String _city = 'Ош';
   bool _busy = false;
 
@@ -26,6 +27,8 @@ class _SetupPageState extends ConsumerState<SetupPage> {
   void initState() {
     super.initState();
     _name = TextEditingController(text: ref.read(sessionProvider)?.name ?? '');
+    // Имя известно заранее только у гостя демонстрации — ему и пример адреса.
+    if (_name.text.isNotEmpty) _address.text = 'ул. Курманжан Датка, 212, кв. 14';
   }
 
   @override
@@ -38,6 +41,9 @@ class _SetupPageState extends ConsumerState<SetupPage> {
   Future<void> _finish() async {
     final session = ref.read(sessionProvider);
     if (session == null) return;
+    if (_name.text.trim().isEmpty && session.name.isEmpty) {
+      return setState(() => _nameError = S.of(context).nameError);
+    }
     setState(() => _busy = true);
     await ref.read(sessionProvider.notifier).update(session.copyWith(
           name: _name.text.trim().isEmpty ? session.name : _name.text.trim(),
@@ -67,7 +73,10 @@ class _SetupPageState extends ConsumerState<SetupPage> {
               child: TextField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(hintText: s.nameHint),
+                decoration: InputDecoration(hintText: s.nameHint, errorText: _nameError),
+                onChanged: (_) {
+                  if (_nameError != null) setState(() => _nameError = null);
+                },
               ),
             ),
             const SizedBox(height: 18),

@@ -1,5 +1,5 @@
-/// Сервер кабинета в состоянии: вход вслед за демо-входом, подключение
-/// ElTolom и платежи из приложения. Без адреса сервера здесь всё пусто,
+/// Сервер кабинета в состоянии: вход, подключение ElTolom и платежи из
+/// приложения. Без адреса сервера здесь всё пусто,
 /// и кабинет работает как чистая демо.
 library;
 
@@ -9,10 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../../core/app_config.dart';
-import '../../core/failure.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../data/cabinet_api.dart';
+import '../data/fixtures.dart' show demoCode;
+import '../data/models.dart' show Staff;
 
 /// Адрес сервера из сборки (--dart-define=API_BASE_URL). Пусто — сервера нет.
 final apiBaseUrlProvider = Provider<String>((ref) => AppConfig.current.apiBaseUrl);
@@ -30,9 +31,8 @@ final cabinetApiProvider = Provider<CabinetApi?>((ref) {
   return base.isEmpty ? null : CabinetApi(baseUrl: base, client: ref.watch(httpClientProvider));
 });
 
-/// Вход на сервер идёт следом за входом в кабинет и никого не задерживает:
-/// не ответил — кабинет всё равно открыт, а страница «Приём оплаты»
-/// предложит войти ещё раз.
+/// Вход на сервере. Есть сервер — решает он: не ответил или отказал,
+/// значит в кабинет не пускаем.
 class ServerSession {
   ServerSession(this.ref);
   final Ref ref;
@@ -44,24 +44,26 @@ class ServerSession {
   /// Все начатые входы и выходы закончились.
   Future<void> get settled => _queue;
 
-  /// Чем сервер объяснил отказ во входе; пусто — отказа не было.
-  String refusal = '';
+  Future<Result<Staff>> signIn(CabinetApi api, String email, String code) => _next(() => api.login(email, code));
 
-  void signIn(String email, String code) => _next((api) => api.login(email, code));
-  void signOut() => _next((api) => api.logout());
+  void signOut() {
+    if (ref.read(cabinetApiProvider) case final api?) _next(api.logout);
+  }
 
-  void _next(Future<Result<void>> Function(CabinetApi api) request) {
-    final api = ref.read(cabinetApiProvider);
-    if (api == null) return;
-    _queue = _queue.then((_) async {
-      final f = (await request(api)).failureOrNull;
-      refusal = f?.kind == FailureKind.validation ? f!.message : '';
-      if (f != null) Log.w('cabinet', 'вход или выход на сервере: $f');
+  Future<Result<T>> _next<T>(Future<Result<T>> Function() request) {
+    final answer = _queue.then((_) => request());
+    _queue = answer.then((r) {
+      if (r.failureOrNull case final f?) Log.w('cabinet', 'вход или выход на сервере: $f');
     });
+    return answer;
   }
 }
 
 final serverSessionProvider = Provider<ServerSession>(ServerSession.new);
+
+/// Как сейчас входят в кабинет. Без сервера вход всегда демонстрационный.
+final loginInfoProvider = FutureProvider.autoDispose<Result<LoginInfo>>((ref) async =>
+    await ref.watch(cabinetApiProvider)?.loginInfo() ?? const Ok((demoCode: demoCode, codeLength: demoCode.length)));
 
 /// Подключение ElTolom у службы. Ошибка — значение, а не исключение: иначе
 /// Riverpod сам повторял бы запрос, а решает человек кнопкой «Повторить».

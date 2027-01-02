@@ -46,6 +46,17 @@ String? failureFieldText(S s, AppFailure f, String field) {
       };
 }
 
+/// Почему не вышло войти или сменить номер. [demo] — код один на всех, и его
+/// можно назвать.
+String authErrorText(S s, AppFailure f, {required bool demo}) => switch (f.field) {
+      'code' => demo ? s.otpWrong : s.otpWrongReal,
+      'old' => s.otpOld,
+      'wait' => s.otpWait(((f.value ?? 60) / 60).ceil()),
+      'send' || 'method' => s.otpNotSent,
+      'taken' => s.contactTaken,
+      _ => f.kind == FailureKind.validation ? s.errorValidation : failureTitle(s, f),
+    };
+
 /// Рисовать ли кнопку «Повторить». Повтор помогает только там, где виновата
 /// связь или сервер: неверный номер счёта от повтора верным не станет.
 bool showRetry(AppFailure f) => f.isRetryable;

@@ -245,6 +245,7 @@ class ElTolomApp extends ConsumerWidget {
     // Платежи, начатые раньше: спросить о них при запуске и по возвращении
     // из приложения банка.
     ref.watch(pendingPayWatcherProvider);
+    ref.watch(sessionCheckProvider);
     // Push: после входа телефон регистрируется на сервере, по нажатию на
     // уведомление открывается нужный экран.
     ref.watch(pushWatcherProvider);

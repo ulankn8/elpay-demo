@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/failure.dart';
 import '../../core/format.dart';
+import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
+import '../../core/result.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
-import '../../data/auth_repository.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 
@@ -19,12 +21,19 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  AuthMethod _method = AuthMethod.phone;
-  final _phone = TextEditingController(text: '555 12 34 56');
+  AuthMethod? _picked;
+  final _phone = TextEditingController();
   final _email = TextEditingController();
   String? _error;
   bool _busy = false;
   bool _tgWaiting = false;
+  bool _opened = false;
+
+  /// Как войти прямо сейчас, говорит сервер.
+  Result<AuthInfo>? get _info => ref.read(authInfoProvider).value;
+  List<AuthMethod> get _methods => _info?.valueOrNull?.methods ?? const [];
+  bool get _demo => _info?.valueOrNull?.isDemo ?? false;
+  AuthMethod get _method => _methods.contains(_picked) ? _picked! : _methods.firstOrNull ?? AuthMethod.phone;
 
   @override
   void dispose() {
@@ -51,18 +60,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       setState(() => _error = s.emailError);
       return;
     }
+    final (method, to) = (_method, _destination);
     setState(() => _busy = true);
-    try {
-      await ref
-          .read(authRepoProvider)
-          .requestCode(method: _method, destination: _destination);
-      if (!mounted) return;
-      context.push('/otp', extra: (_method, _destination));
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final failure = (await ref.read(authRepoProvider).sendCode(method: method, destination: to)).failureOrNull;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = switch (failure) {
+        null => null,
+        AppFailure(field: 'to') => method == AuthMethod.phone ? s.phoneError : s.emailError,
+        _ => authErrorText(s, failure, demo: _demo),
+      };
+    });
+    if (failure == null) context.push('/otp', extra: (method, to));
   }
 
   Future<void> _telegram() async {
@@ -74,20 +84,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     // Ссылку открывает бот-клиент; в этой сборке показываем её и ждём подтверждения.
     await Clipboard.setData(ClipboardData(text: uri.toString()));
     if (mounted) showAppSnack(context, s.telegramWait);
-    try {
-      final handle = await repo.awaitTelegramApproval(requestId);
-      if (!mounted) return;
-      setState(() => _tgWaiting = false);
-      context.push('/otp', extra: (AuthMethod.telegram, handle));
-    } catch (_) {
-      if (mounted) setState(() => _tgWaiting = false);
-    }
+    final handle = (await repo.telegramApproval(requestId)).valueOrNull;
+    if (!mounted) return;
+    setState(() => _tgWaiting = false);
+    if (handle != null) context.push('/otp', extra: (AuthMethod.telegram, handle));
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final c = context.c;
+    final info = ref.watch(authInfoProvider);
+    final failure = info.value?.failureOrNull;
+    final ready = _methods.isNotEmpty;
+    if (ready && !_opened) {
+      _opened = true;
+      // Пример номера — только в демонстрации: настоящий житель стирал бы чужой.
+      if (_demo) _phone.text = '555 12 34 56';
+    }
     return Scaffold(
       appBar: AppBar(leading: const BackButton()),
       body: SafeArea(
@@ -98,20 +112,39 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             const SizedBox(height: 8),
             Text(s.loginLead, style: context.t.bodyMedium?.copyWith(color: c.muted)),
             const SizedBox(height: 22),
-            AppSegmented<AuthMethod>(
-              items: [
-                (AuthMethod.phone, s.byPhone, Icons.smartphone_rounded),
-                (AuthMethod.email, s.byEmail, Icons.mail_outline_rounded),
-                (AuthMethod.telegram, s.byTelegram, Icons.send_rounded),
-              ],
-              value: _method,
-              onChanged: (m) => setState(() {
-                _method = m;
-                _error = null;
-              }),
-            ),
-            const SizedBox(height: 22),
-            if (_method == AuthMethod.phone) ...[
+            if (_methods.length > 1) ...[
+              AppSegmented<AuthMethod>(
+                items: [
+                  for (final m in _methods)
+                    switch (m) {
+                      AuthMethod.phone => (m, s.byPhone, Icons.smartphone_rounded),
+                      AuthMethod.email => (m, s.byEmail, Icons.mail_outline_rounded),
+                      AuthMethod.telegram => (m, s.byTelegram, Icons.send_rounded),
+                    },
+                ],
+                value: _method,
+                onChanged: (m) => setState(() {
+                  _picked = m;
+                  _error = null;
+                }),
+              ),
+              const SizedBox(height: 22),
+            ],
+            if (!ready) ...[
+              if (info.isLoading)
+                const Center(child: CircularProgressIndicator())
+              else if (failure != null)
+                ErrorView(failure: failure, onRetry: () => ref.invalidate(authInfoProvider))
+              else
+                EmptyState(
+                  icon: Icons.lock_clock_outlined,
+                  title: s.loginClosed,
+                  action: OutlinedButton(
+                    onPressed: () => ref.invalidate(authInfoProvider),
+                    child: Text(s.retryAction),
+                  ),
+                ),
+            ] else if (_method == AuthMethod.phone) ...[
               LabeledField(
                 label: s.phoneLabel,
                 child: TextField(
@@ -193,17 +226,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             ],
             const SizedBox(height: 22),
-            FilledButton(
-              onPressed: _busy || _tgWaiting
-                  ? null
-                  : (_method == AuthMethod.telegram ? _telegram : _submit),
-              child: _busy
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Brand.onPrimary))
-                  : Text(_method == AuthMethod.telegram ? s.openTelegram : s.getCode),
-            ),
+            if (ready)
+              FilledButton(
+                onPressed: _busy || _tgWaiting
+                    ? null
+                    : (_method == AuthMethod.telegram ? _telegram : _submit),
+                child: _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.4, color: Brand.onPrimary))
+                    : Text(_method == AuthMethod.telegram ? s.openTelegram : s.getCode),
+              ),
             const SizedBox(height: 14),
             Text(s.agreement,
                 textAlign: TextAlign.center,

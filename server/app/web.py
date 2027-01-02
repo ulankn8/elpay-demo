@@ -23,13 +23,13 @@ from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import select, text
 from starlette.exceptions import HTTPException
 
-from app import bills, links
+from app import auth, bills, courier, links
 from app.config import get_settings
-from app.db import Link, Payment, open_db
+from app.db import Link, Member, Payment, Person, open_db
 from app.gateway import Gateway
 from app.payments import AnotherAmount, KeyTaken, NothingToPay, NotReady, OldAmount, Payments, shown
-from app.security import SESSION_HOURS, Limiter, Staff
-from app.services import ADMIN_DOMAIN, BY_DOMAIN, BY_ORG, BY_PROVIDER, SERVICES, Service
+from app.security import Limiter, Staff
+from app.services import BY_ORG, BY_PROVIDER, SERVICES, Service
 
 log = logging.getLogger("app.web")
 COOKIE = "eltolom_cabinet"
@@ -124,6 +124,134 @@ async def get_payment(request: Request, key: str) -> dict[str, Any]:
     return _payment(payment, key)
 
 
+# ── вход жителя ───────────────────────────────────────────────────────
+
+door = APIRouter(prefix="/api/auth")
+
+
+class Where(BaseModel):
+    method: Text = Field(max_length=20)
+    to: Text = Field(max_length=200)
+
+
+class WithCode(Where):
+    code: Text = Field(max_length=20)
+
+
+class Everywhere(BaseModel):
+    others: bool = False
+
+
+def _address(method: str, raw: str) -> str:
+    if method not in auth.methods():
+        raise Refused(409, "method", "Так войти пока нельзя")
+    try:
+        return auth.address(method, raw)
+    except auth.BadAddress:
+        raise Refused(400, "to", "Проверьте номер" if method == "phone" else "Проверьте почту") from None
+
+
+async def _send(request: Request, area: str, method: str, to: str) -> dict[str, Any]:
+    """Послать код. В демо ничего не уходит: код назван в `GET /api/auth`."""
+    state = request.app.state
+    if not state.code_limit.allows(_who(request)):
+        raise Refused(429, "wait", "Слишком много попыток. Подождите несколько минут", value=600)
+    try:
+        await auth.send_code(state.sessions, area, method, to)
+    except auth.TooSoon as error:
+        raise Refused(
+            429, "wait", f"Новый код можно запросить через {error.seconds} с", value=error.seconds
+        ) from None
+    except courier.NotSent:
+        raise Refused(409, "send", "Код отправить не удалось. Попробуйте через минуту") from None
+    return {}
+
+
+async def _check(request: Request, area: str, method: str, to: str, code: str) -> None:
+    try:
+        await auth.check_code(request.app.state.sessions, area, method, to, code)
+    except auth.WrongCode:
+        raise Refused(400, "code", "Код не подошёл") from None
+    except auth.OldCode:
+        raise Refused(400, "old", "Код устарел. Запросите новый") from None
+
+
+def _token(authorization: Annotated[str, Header()] = "") -> str:
+    kind, _, token = authorization.partition(" ")
+    return token if kind.lower() == "bearer" else ""
+
+
+Token = Annotated[str, Depends(_token)]
+
+
+async def _person(request: Request, token: Token) -> Person:
+    person = await auth.person(request.app.state.sessions, token)
+    if not person:
+        raise Refused(401, "", "Войдите ещё раз")
+    return person
+
+
+Me = Annotated[Person, Depends(_person)]
+
+
+def _about(person: Person) -> dict[str, Any]:
+    return {"id": str(person.id), "phone": person.phone, "email": person.email, "telegram": person.telegram}
+
+
+@door.get("")
+async def how_to_enter() -> dict[str, Any]:
+    return {"demoCode": get_settings().demo_code or None, "methods": auth.methods(), "codeLength": auth.code_length()}
+
+
+@door.post("/code")
+async def person_code(request: Request, where: Where) -> dict[str, Any]:
+    return await _send(request, "app", where.method, _address(where.method, where.to))
+
+
+@door.post("/login")
+async def person_login(request: Request, who: WithCode) -> dict[str, Any]:
+    if not request.app.state.enter_limit.allows(_who(request)):
+        raise Refused(429, "wait", "Слишком много попыток. Подождите несколько минут", value=600)
+    to = _address(who.method, who.to)
+    await _check(request, "app", who.method, to, who.code)
+    token, person = await auth.enter(request.app.state.sessions, who.method, to)
+    return {"token": token, "person": _about(person), "demo": person.demo}
+
+
+@door.get("/me")
+async def me(person: Me) -> dict[str, Any]:
+    return _about(person)
+
+
+@door.post("/contact")
+async def change_contact(request: Request, person: Me, new: WithCode) -> dict[str, Any]:
+    """Сменить номер или почту: код приходит на новые."""
+    if not request.app.state.enter_limit.allows(_who(request)):
+        raise Refused(429, "wait", "Слишком много попыток. Подождите несколько минут", value=600)
+    to = _address(new.method, new.to)
+    await _check(request, "app", new.method, to, new.code)
+    try:
+        return _about(await auth.change_contact(request.app.state.sessions, person.id, new.method, to))
+    except auth.Taken:
+        raise Refused(409, "taken", "Этот номер или почта уже у другого профиля") from None
+
+
+@door.post("/logout")
+async def person_logout(request: Request, token: Token, which: Everywhere) -> dict[str, Any]:
+    sessions = request.app.state.sessions
+    if not which.others:
+        await auth.close(sessions, token)
+    elif person := await auth.person(sessions, token):
+        await auth.close_all(sessions, person.id, but=token)
+    return {}
+
+
+@door.delete("/me")
+async def forget_me(request: Request, person: Me) -> dict[str, Any]:
+    await auth.forget(request.app.state.sessions, person.id)
+    return {}
+
+
 # ── кабинет служб ─────────────────────────────────────────────────────
 
 def _own_page(request: Request) -> None:
@@ -140,19 +268,29 @@ def _origin() -> str:
 cabinet = APIRouter(prefix="/api/cabinet", dependencies=[Depends(_own_page)])
 
 
-class Login(BaseModel):
+class StaffEmail(BaseModel):
     email: Text = Field(max_length=200)
+
+
+class StaffLogin(StaffEmail):
     code: Text = Field(max_length=20)
 
 
-def _staff(request: Request) -> Staff:
-    staff = Staff.from_cookie(request.cookies.get(COOKIE))
+class NewMember(StaffEmail):
+    name: Text = Field(min_length=1, max_length=100)
+
+
+async def _staff(request: Request) -> Staff:
+    staff = await auth.staff(request.app.state.sessions, request.cookies.get(COOKIE))
     if not staff:
         raise Refused(401, "", "Войдите в кабинет ещё раз")
     return staff
 
 
-def _service(staff: Annotated[Staff, Depends(_staff)], org: Annotated[str, Query()]) -> Service:
+InCabinet = Annotated[Staff, Depends(_staff)]
+
+
+def _service(staff: InCabinet, org: Annotated[str, Query()]) -> Service:
     if not (staff.admin or staff.org == org):
         raise Refused(403, "org", "Это не ваша служба")
     if org not in BY_ORG:  # админ завёл службу в кабинете, а оплату ей ещё не открыли
@@ -163,32 +301,94 @@ def _service(staff: Annotated[Staff, Depends(_staff)], org: Annotated[str, Query
 InService = Annotated[Service, Depends(_service)]
 
 
-@cabinet.post("/login")
-async def login(request: Request, who: Login) -> Response:
-    demo_code = get_settings().demo_code
-    if not demo_code:
-        raise Refused(400, "code", "Вход пока закрыт")
+async def _member(email: str, request: Request) -> Staff:
     if not request.app.state.login_limit.allows(_who(request)):
         raise Refused(429, "code", "Слишком много попыток. Подождите несколько минут")
-    email = who.email.lower()
-    domain = email.rpartition("@")[2]
-    if email.count("@") != 1 or (domain != ADMIN_DOMAIN and domain not in BY_DOMAIN):
-        raise Refused(400, "email", "Такой службы нет. Проверьте почту")
-    if who.code != demo_code:
-        raise Refused(400, "code", "Код не подошёл")
-    staff = Staff(email, None if domain == ADMIN_DOMAIN else BY_DOMAIN[domain].org)
-    response = JSONResponse({"org": staff.org, "admin": staff.admin})
+    staff = await auth.member(request.app.state.sessions, email.lower())
+    if not staff:
+        raise Refused(400, "email", "У этой почты нет доступа к кабинету. Проверьте адрес или попросите доступ")
+    return staff
+
+
+def _card(staff: Staff) -> dict[str, Any]:
+    return {"email": staff.email, "name": staff.name, "org": staff.org, "admin": staff.admin}
+
+
+@cabinet.post("/code")
+async def staff_code(request: Request, who: StaffEmail) -> dict[str, Any]:
+    staff = await _member(who.email, request)
+    return await _send(request, "cabinet", "email", staff.email)
+
+
+@cabinet.post("/login")
+async def login(request: Request, who: StaffLogin) -> Response:
+    staff = await _member(who.email, request)
+    await _check(request, "cabinet", "email", staff.email, who.code)
+    token = await auth.enter_cabinet(request.app.state.sessions, staff)
+    response = JSONResponse(_card(staff))
     response.set_cookie(
-        COOKIE, staff.cookie(), max_age=SESSION_HOURS * 3600, httponly=True, secure=get_settings().https, samesite="lax"
+        COOKIE, token, max_age=auth.STAFF_HOURS * 3600, httponly=True, secure=get_settings().https, samesite="lax"
     )
     return response
 
 
 @cabinet.post("/logout")
-async def logout() -> Response:
+async def logout(request: Request) -> Response:
+    await auth.close(request.app.state.sessions, request.cookies.get(COOKIE))
     response = JSONResponse({})
     response.delete_cookie(COOKIE, httponly=True, secure=get_settings().https, samesite="lax")
     return response
+
+
+@cabinet.get("/me")
+async def who_am_i(staff: InCabinet) -> dict[str, Any]:
+    return _card(staff)
+
+
+def _colleague(row: Member) -> dict[str, Any]:
+    return {
+        "email": row.email, "name": row.name, "org": row.org,
+        "invitedAt": _time(row.invited_at), "lastLoginAt": _time(row.last_login_at),
+    }
+
+
+def _not_demo() -> None:
+    if auth.demo():
+        raise Refused(409, "demo", "В демонстрации доступ есть у любой почты служб")
+
+
+@cabinet.get("/staff", dependencies=[Depends(_not_demo)])
+async def colleagues(request: Request, staff: InCabinet) -> dict[str, Any]:
+    """Своя служба, а админу – все."""
+    return {"items": [_colleague(row) for row in await auth.members(request.app.state.sessions, staff.org)]}
+
+
+@cabinet.post("/staff", dependencies=[Depends(_not_demo)])
+async def invite(request: Request, service: InService, staff: InCabinet, new: NewMember) -> dict[str, Any]:
+    try:
+        email = auth.address("email", new.email)
+    except auth.BadAddress:
+        raise Refused(400, "email", "Проверьте адрес почты") from None
+    # Не у каждой службы своя почта, но чужую впускает только админ.
+    if not staff.admin and email.rpartition("@")[2] != service.email_domain:
+        raise Refused(
+            400, "email", f"Сами вы можете пригласить только почту @{service.email_domain}. Другую добавит ElTolom"
+        )
+    try:
+        row = await auth.invite(request.app.state.sessions, service.org, email, new.name)
+    except auth.Taken:
+        raise Refused(409, "email", "У этой почты уже есть доступ") from None
+    return {**_colleague(row), "mailed": await courier.invite(email, service.title)}
+
+
+@cabinet.post("/staff/remove", dependencies=[Depends(_not_demo)])
+async def close_access(request: Request, service: InService, staff: InCabinet, who: StaffEmail) -> dict[str, Any]:
+    email = who.email.lower()
+    if email == staff.email:
+        raise Refused(400, "email", "Себя удалить нельзя – попросите коллегу")
+    if not await auth.remove(request.app.state.sessions, service.org, email):
+        raise Refused(404, "email", "Такого сотрудника нет")
+    return {}
 
 
 def _link(org: str, link: Link | None) -> dict[str, Any]:
@@ -209,7 +409,7 @@ async def link_state(request: Request, service: InService) -> dict[str, Any]:
 
 
 @cabinet.post("/eltolom/connect")
-async def connect(request: Request, service: InService, staff: Annotated[Staff, Depends(_staff)]) -> dict[str, str]:
+async def connect(request: Request, service: InService, staff: InCabinet) -> dict[str, str]:
     return {"url": await links.start(request.app.state.sessions, staff, service.org)}
 
 
@@ -232,7 +432,7 @@ gate = APIRouter()
 
 @gate.get("/connect/return")
 async def connected(request: Request, state: str = "", code: str | None = None) -> Response:
-    staff = Staff.from_cookie(request.cookies.get(COOKIE))
+    staff = await auth.staff(request.app.state.sessions, request.cookies.get(COOKIE))
     org, result = await links.finish(request.app.state.sessions, request.app.state.gateway, staff, state, code)
     if result == "ok":
         request.app.state.payments.recheck(org)
@@ -299,6 +499,13 @@ def create_app(gateway_transport: httpx.AsyncBaseTransport | None = None) -> Fas
         app.state.payments = Payments(app.state.sessions, app.state.gateway)
         # Мобильный оператор выпускает много людей с одного адреса, поэтому платежей можно больше.
         app.state.pay_limit, app.state.login_limit = Limiter(200, 600), Limiter(30, 600)
+        app.state.code_limit, app.state.enter_limit = Limiter(60, 600), Limiter(200, 600)
+        courier.sms_limit = Limiter(settings.sms_per_day, 24 * 3600)
+        await auth.tidy(app.state.sessions)
+        if auth.demo():
+            log.warning("вход демонстрационный: код один на всех")
+        else:
+            log.info("вход настоящий, жителям открыт: %s", ", ".join(courier.methods()) or "никак")
         await links.forget_unreadable(app.state.sessions)
         await bills.seed_demo(app.state.sessions, on=bool(settings.demo_code))
         app.state.payments.recheck()
@@ -336,7 +543,7 @@ def create_app(gateway_transport: httpx.AsyncBaseTransport | None = None) -> Fas
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for router in (pay, cabinet, gate):
+    for router in (pay, door, cabinet, gate):
         app.include_router(router)
     if settings.site:
         @app.get("/admin", include_in_schema=False)

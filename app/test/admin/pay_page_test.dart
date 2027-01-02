@@ -27,69 +27,62 @@ void main() {
       pumpCabinet(tester, server: server, browser: browser, email: email, route: back == null ? path : '$path?eltolom=$back', settle: settle);
 
   group('вход', () {
-    Future<void> signIn(WidgetTester tester, {String email = _jypar}) async {
+    Future<void> signIn(WidgetTester tester, {String email = _jypar, String code = '4815'}) async {
       await tester.enterText(find.byType(TextField).first, email);
       await tester.tap(find.text('Получить код'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(1), '4815');
+      await tester.enterText(find.byType(TextField).at(1), code);
       await tester.pumpAndSettle();
     }
 
-    testWidgets('в кабинет — следом тем же кодом на сервер, выход — тоже', (tester) async {
+    testWidgets('в демонстрации: код назван, вход и выход — на сервере', (tester) async {
       server.session = null;
       await pumpCabinet(tester, server: server);
-      expect(server.calls, isEmpty, reason: 'до входа сервер не трогаем');
+      expect(find.text('ДЕМО-ВХОД'), findsOneWidget);
       await signIn(tester);
       expect(find.text('Начислено за сентябрь'), findsOneWidget);
-      expect(server.calls, ['POST /api/cabinet/login']);
-      expect(server.bodies.single, '{"email":"$_jypar","code":"4815"}');
+      expect(server.calls.take(3), ['GET /api/auth', 'POST /api/cabinet/code', 'POST /api/cabinet/login']);
+      expect(server.bodies[2], '{"email":"$_jypar","code":"4815"}');
       expect(server.session, 'ovk');
 
       await tester.tap(find.byTooltip('Выйти'));
       await tester.pumpAndSettle();
       expect(find.text('Вход в кабинет службы'), findsOneWidget);
-      expect(server.calls.last, 'POST /api/cabinet/logout');
+      expect(server.calls, contains('POST /api/cabinet/logout'));
       expect(server.session, isNull);
     });
 
-    testWidgets('неверный код на сервер не уходит', (tester) async {
+    testWidgets('неверный код не пускает, поле очищается', (tester) async {
+      server.session = null;
+      await pumpCabinet(tester, server: server);
+      await signIn(tester, code: '0000');
+      expect(find.text('Код не подошёл'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, isEmpty);
+      expect(server.session, isNull);
+    });
+
+    testWidgets('сервер не отвечает — в кабинет не пускаем, «Повторить» помогает', (tester) async {
+      server.down = true;
+      await pumpCabinet(tester, server: server);
+      expect(find.text('Сервер не отвечает'), findsOneWidget);
+      expect(find.text('Получить код'), findsNothing);
+      server.down = false;
+      await tester.tap(find.text('Повторить'));
+      await tester.pumpAndSettle();
+      expect(find.text('Получить код'), findsOneWidget);
+    });
+
+    testWidgets('сервер упал между кодом и входом: говорим об этом, а не «код не подошёл»', (tester) async {
+      server.session = null;
       await pumpCabinet(tester, server: server);
       await tester.enterText(find.byType(TextField).first, _jypar);
       await tester.tap(find.text('Получить код'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(1), '0000');
+      server.status = 500;
+      await tester.enterText(find.byType(TextField).at(1), '4815');
       await tester.pumpAndSettle();
-      expect(find.textContaining('Код не подошёл'), findsOneWidget);
-      expect(server.calls, isEmpty);
-    });
-
-    for (final (name, breakIt) in <(String, void Function(FakeServer))>[
-      ('нет связи', (s) => s.down = true),
-      ('ошибка 500', (s) => s.status = 500),
-      ('отказ 400', (s) => s.status = 400),
-    ]) {
-      testWidgets('сбой сервера не мешает войти в кабинет: $name', (tester) async {
-        breakIt(server);
-        await pumpCabinet(tester, server: server);
-        await signIn(tester);
-        expect(find.text('Начислено за сентябрь'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-    }
-
-    testWidgets('молчащий сервер вход не задерживает, а страница ждёт его ответа', (tester) async {
-      server
-        ..session = null
-        ..hold = Completer();
-      await pumpCabinet(tester, server: server);
-      await signIn(tester);
-      expect(find.text('Начислено за сентябрь'), findsOneWidget);
-      cabinet(tester).read(routerProvider).go('/svc/pay');
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(server.calls, ['POST /api/cabinet/login'], reason: 'раньше входа сервер ответил бы «кто вы?»');
-      server.hold!.complete();
-      await tester.pumpAndSettle();
-      expect(find.text('Подключить ElTolom'), findsOneWidget);
+      expect(find.text('Сервер не отвечает. Попробуйте ещё раз'), findsOneWidget);
+      expect(find.text('Начислено за сентябрь'), findsNothing);
     });
 
     testWidgets('выход и сразу вход: запросы не обгоняют друг друга', (tester) async {
@@ -97,9 +90,10 @@ void main() {
       server.hold = Completer();
       final actions = cabinet(tester).read(actionsProvider);
       await actions.signOut();
-      await actions.signIn(_jypar, '4815');
+      unawaited(actions.signIn(_jypar, '4815'));
       await tester.pump(const Duration(milliseconds: 10));
-      expect(server.calls.last, 'POST /api/cabinet/logout', reason: 'вход ждёт ответа на выход');
+      expect(server.count('POST /api/cabinet/logout'), 1);
+      expect(server.count('POST /api/cabinet/login'), 0, reason: 'вход ждёт ответа на выход');
       server.hold!.complete();
       await tester.pumpAndSettle();
       expect(server.session, 'ovk');
@@ -180,21 +174,14 @@ void main() {
     });
 
     testWidgets('нет входа на сервере: «Войти ещё раз» ведёт на экран входа', (tester) async {
-      server.session = null;
+      server
+        ..session = null
+        ..lapsed = true;
       await open(tester);
       expect(find.text('Войдите ещё раз'), findsOneWidget);
       await tester.tap(find.text('Войти ещё раз'));
       await tester.pumpAndSettle();
       expect(find.text('Вход в кабинет службы'), findsOneWidget);
-    });
-
-    testWidgets('сервер отказал во входе — страница говорит почему', (tester) async {
-      server.session = null;
-      await pumpCabinet(tester, server: server, email: _jypar);
-      cabinet(tester).read(serverSessionProvider).signIn('nobody@example.kg', '4815');
-      cabinet(tester).read(routerProvider).go('/svc/pay');
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Этой почты нет в списке'), findsOneWidget);
     });
 
     testWidgets('без сервера: спокойное объяснение и ни одного запроса', (tester) async {

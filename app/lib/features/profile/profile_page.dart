@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/failure.dart';
 import '../../core/l10n/failure_text.dart';
 import '../../core/l10n/s.dart';
 import '../../core/net/connectivity.dart';
@@ -271,6 +272,13 @@ class ProfilePage extends ConsumerWidget {
     final s = S.of(context);
     final ok = await confirmDialog(context, s.deleteAccountLead, s.deleteAccount);
     if (ok != true) return;
+    // Сначала сервер: без него аккаунт не удалён, и говорить «удалено» нельзя.
+    final failure = (await ref.read(authRepoProvider).deleteAccount()).failureOrNull;
+    if (!context.mounted) return;
+    if (failure != null && failure.kind != FailureKind.auth) {
+      showAppSnack(context, failureTitle(s, failure));
+      return;
+    }
     // Онбординг снимается до выхода: сам выход чистит хранилища целиком.
     await ref.read(signOutEverywhereProvider)();
     if (!context.mounted) return;
